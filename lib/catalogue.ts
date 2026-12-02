@@ -148,6 +148,12 @@ const MISFILED = new Set([
   'https://pub-136b7c559e56403eb674c24e717611c6.r2.dev/motplus/events/artist-in-residence-lai-dieu-ha/lai-2.jpg',
 ]);
 
+/** Events whose artist asked for the old WordPress / archive photos to be dropped, keeping
+ *  only the photos uploaded in Sanity (legacyImageUrls + events-data.json images skipped). */
+const NO_LEGACY_IMAGES = new Set([
+  'time-borrowed-space-transited-with-lau-wang-tat', // Lau Wang Tat, by email 2026-12-01
+]);
+
 const VN_SURNAMES = new Set('nguyen tran le pham hoang huynh phan vu vo dang bui do ho ngo duong ly dinh lam luu truong mai ta chau lai dao cao ha ton thai kieu trinh quach la luong doan vuong tang au diep phung thach khuc quan tieu giang nghiem kim trieu lu mac ong hua cu lieu tong'.split(' '));
 /** Same rule as the Studio pre-fill (scripts/phase7-prefill-redesign-fields.mjs), for
  *  JSON-only people with no Sanity sortName. */
@@ -286,7 +292,7 @@ async function build(): Promise<Catalogue> {
       const img = toImg(u, { poster: !!u.isPoster || POSTER_NAME.test(u.fn ?? '') });
       if (img) { (img as Img & { key?: string }).key = u._key; ups.push(img); }
     }
-    const legacyUrls = [...(e.legacyImageUrls ?? []), ...(jsonImagesBySlug.get(e.slug) ?? [])]
+    const legacyUrls = (NO_LEGACY_IMAGES.has(e.slug) ? [] : [...(e.legacyImageUrls ?? []), ...(jsonImagesBySlug.get(e.slug) ?? [])])
       .filter((u: string) => u && !MISFILED.has(u) && /\.(jpe?g|png|webp|gif)(\?|$)/i.test(u) && !isJunkImage(u) && !isLogoName(u.split('/').pop()));
     const seenUrl = new Set(ups.map(i => i.url)), seenFile = new Set<string>();
     const legacy: Img[] = [];
