@@ -49,7 +49,12 @@ type PdfImage = { dataUrl: string; width: number; height: number; format: 'JPEG'
 // any failure so a broken image just gets skipped in the PDF.
 async function fetchImageForPdf(url: string, mime: 'image/jpeg' | 'image/png' = 'image/jpeg', maxDimension = 1200): Promise<PdfImage | null> {
   try {
-    const res = await fetch(url);
+    // Ask Sanity's CDN for a JPEG already at the PDF's size, so a phone on a
+    // hotel network is not pulling forty full-size originals.
+    const src = url.startsWith('https://cdn.sanity.io/')
+      ? `${url}${url.includes('?') ? '&' : '?'}w=${maxDimension}&h=${maxDimension}&fit=max&fm=jpg&q=80`
+      : url;
+    const res = await fetch(src);
     if (!res.ok) return null;
     const blob = await res.blob();
     const bitmap = await createImageBitmap(blob);
@@ -69,7 +74,28 @@ async function fetchImageForPdf(url: string, mime: 'image/jpeg' | 'image/png' = 
   }
 }
 
-async function downloadPdf(items: PricelistItem[], mode: PricelistMode) {
+// Runs fn over items with at most `limit` in flight, keeping order.
+async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>, onDone?: () => void): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await fn(items[i]);
+      onDone?.();
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
+}
+
+type PdfResult = { url: string; filename: string };
+
+// Builds the PDF, starts the download, and also returns a blob URL. On phones
+// (iOS Safari above all) a download started 15+ seconds after the tap is often
+// ignored, because the tap no longer counts as the user's gesture: the page then
+// shows a link to the finished file, which the user taps themselves (2026-12-04).
+async function downloadPdf(items: PricelistItem[], mode: PricelistMode, onProgress: (done: number, total: number) => void): Promise<PdfResult> {
   // jsPDF and the embedded font (~MBs of base64) load only when the user clicks
   // download -- never at module load, so the page can SSR on the Worker.
   const [{ jsPDF }, { registerVietnameseFont, VIETNAMESE_FONT_NAME }] = await Promise.all([
@@ -112,8 +138,18 @@ async function downloadPdf(items: PricelistItem[], mode: PricelistMode) {
 
   const qrImage = showPriceAndQr ? await fetchImageForPdf(MOT_PAYMENT_QR_URL, 'image/png') : null;
 
-  for (const item of items) {
-    const workImage = item.image ? await fetchImageForPdf(item.image, 'image/jpeg') : null;
+  // Fetch every work photo up front, six at a time (it used to be one after
+  // another: about 15 s on a fast connection, with no sign anything was happening).
+  let done = 0;
+  onProgress(0, items.length);
+  const images = await mapLimit(
+    items, 6,
+    item => (item.image ? fetchImageForPdf(item.image, 'image/jpeg') : Promise.resolve(null)),
+    () => onProgress(++done, items.length),
+  );
+
+  for (const [index, item] of items.entries()) {
+    const workImage = images[index];
 
     // Fit within a (contentWidth x imageMaxHeight) box like CSS object-fit: contain --
     // scale by whichever dimension is more constraining so the image never stretches,
@@ -246,8 +282,12 @@ async function downloadPdf(items: PricelistItem[], mode: PricelistMode) {
     }
   }
 
-  const stamp = new Date().toISOString().slice(0, 10);
-  doc.save(`motplusplusplus-${mode}-${stamp}.pdf`);
+  const now = new Date();
+  const stamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const filename = `motplusplusplus-${mode}-${stamp}.pdf`;
+  const url = URL.createObjectURL(doc.output('blob'));
+  doc.save(filename);
+  return { url, filename };
 }
 
 async function downloadXlsx(items: PricelistItem[], mode: PricelistMode) {
@@ -295,6 +335,12 @@ export default function PricelistShell({ items: initialItems }: { items: Priceli
   // reads as "your password is wrong".
   const [unreachable, setUnreachable] = useState(false);
   const [mode, setMode] = useState<PricelistMode>('pricelist');
+  const [pdf, setPdf] = useState<
+    | { state: 'idle' }
+    | { state: 'working'; done: number; total: number }
+    | ({ state: 'ready' } & PdfResult)
+    | { state: 'error'; message: string }
+  >({ state: 'idle' });
   const inputRef = useRef<HTMLInputElement>(null);
 
   const rejectPassword = () => {
@@ -378,6 +424,19 @@ export default function PricelistShell({ items: initialItems }: { items: Priceli
     );
   }
 
+  const makePdf = async () => {
+    if (pdf.state === 'working') return;
+    if (pdf.state === 'ready') URL.revokeObjectURL(pdf.url);
+    setPdf({ state: 'working', done: 0, total: items.length });
+    try {
+      const result = await downloadPdf(items, mode, (done, total) => setPdf({ state: 'working', done, total }));
+      setPdf({ state: 'ready', ...result });
+    } catch (e) {
+      console.error('[pricelist] PDF failed', e);
+      setPdf({ state: 'error', message: e instanceof Error ? e.message : String(e) });
+    }
+  };
+
   const showPrice = mode === 'pricelist';
   const onSiteCount = items.filter(i => i.onSite).length;
 
@@ -387,7 +446,7 @@ export default function PricelistShell({ items: initialItems }: { items: Priceli
         {(['pricelist', 'catalog'] as const).map(m => (
           <button
             key={m}
-            onClick={() => setMode(m)}
+            onClick={() => { setMode(m); if (pdf.state !== 'working') setPdf({ state: 'idle' }); }}
             style={{
               fontSize: '11px', letterSpacing: '0.04em', fontFamily: 'inherit',
               padding: '8px 18px', cursor: 'pointer',
@@ -417,17 +476,35 @@ export default function PricelistShell({ items: initialItems }: { items: Priceli
             export as spreadsheet
           </button>
           <button
-            onClick={() => downloadPdf(items, mode)}
+            onClick={makePdf}
+            disabled={pdf.state === 'working'}
             style={{
               fontSize: '11px', color: '#ffffff', backgroundColor: '#111111',
-              padding: '8px 18px', border: 'none', cursor: 'pointer',
-              letterSpacing: '0.04em', fontFamily: 'inherit',
+              padding: '8px 18px', border: 'none', cursor: pdf.state === 'working' ? 'wait' : 'pointer',
+              letterSpacing: '0.04em', fontFamily: 'inherit', opacity: pdf.state === 'working' ? 0.6 : 1,
             }}
           >
-            download PDF
+            {pdf.state === 'working'
+              ? (pdf.done < pdf.total ? `preparing PDF… ${pdf.done}/${pdf.total} photos` : 'building PDF…')
+              : 'download PDF'}
           </button>
         </div>
       </div>
+
+      {pdf.state === 'ready' && (
+        <p style={{ fontSize: '12px', color: '#333333', margin: '-12px 0 24px', textAlign: 'right' }}>
+          PDF ready. if it did not download,{' '}
+          <a href={pdf.url} download={pdf.filename} target="_blank" rel="noopener"
+             style={{ color: '#111111', textDecoration: 'underline' }}>
+            tap here to open it
+          </a>
+        </p>
+      )}
+      {pdf.state === 'error' && (
+        <p style={{ fontSize: '12px', color: '#cc2222', margin: '-12px 0 24px', textAlign: 'right' }}>
+          the PDF could not be made ({pdf.message}). try again, or use the spreadsheet
+        </p>
+      )}
 
       <div style={{ borderTop: '1px solid #e5e5e5' }}>
         {items.map(item => (
