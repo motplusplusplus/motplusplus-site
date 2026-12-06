@@ -81,8 +81,13 @@ export default function MuseumPage() {
           <p style={{ ...bodyStyle, marginBottom: '20px' }}>
             navigating the collection means navigating the world. someone might plan an afternoon across several works in different neighborhoods, or discover a piece while already somewhere else entirely. the map is the floor plan. the city is the building.
           </p>
-          <p style={{ ...bodyStyle, marginBottom: '48px' }}>
+          <p style={{ ...bodyStyle, marginBottom: '20px' }}>
             works enter the collection through artists, through collectors who open their spaces, and through the a.Farm residency program. the collection grows as the network does.
+          </p>
+          {/* origin story (owner, 2026-12-06): sources are the 2019 "about the +1 museum"
+              text in the Drive and the a.Farm event page */}
+          <p style={{ ...bodyStyle, marginBottom: '48px' }}>
+            it began in september 2017, when MoT+++ founder cam xanh placed a single, closed matchbox at an unmarked spot in the former việt hương factory in district 12. the factory, one of vietnam&apos;s biggest exporters of scents and flavors, became the a.Farm residency the following year. that matchbox marked the beginning of the museum.
           </p>
 
           {/* manifesto */}
