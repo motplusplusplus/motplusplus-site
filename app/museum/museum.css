@@ -79,7 +79,9 @@
    <img> only; the street picture keeps the warm grey of the street map's canvas filter */
 .mu-map-static { filter: grayscale(1) contrast(.88) brightness(.9); }
 .mu-stage[data-base="street"] .mu-map-static { filter: grayscale(1) sepia(.14) brightness(1.03) contrast(.94); }
-.mu-map-live { position: absolute; inset: 0; opacity: 0; transition: opacity .3s ease; }
+/* .mu-stage prefix: mapbox-gl.css (loaded later, with the map chunk) sets .mapboxgl-map { position:
+   relative }, which left the map 0 px tall on phones when it started (pins framed off the map) */
+.mu-stage .mu-map-live { position: absolute; inset: 0; opacity: 0; transition: opacity .3s ease; }
 .mu-map-live.is-ready { opacity: 1; }
 /* street map: grayscale + a slight warm tint, on the canvas element only. Satellite is grayscale
    in its style (components/MuseumMap.tsx), so its canvas has no filter at all. */
@@ -299,7 +301,7 @@
   .mu-anim .mu-item:not(.is-in) { opacity: 1; }
   .mu-anim .mu-item.is-in { animation: none; }
   .mu-pin.is-pulse > span { animation: none; }
-  .mu-map-live { transition: none; }
+  .mu-stage .mu-map-live { transition: none; }
   .mu-card { animation: none; transition: none; }
   .mu-panel, .mu-otitle, .mu-stage .mapboxgl-ctrl-bottom-left { transition: none; }
 }

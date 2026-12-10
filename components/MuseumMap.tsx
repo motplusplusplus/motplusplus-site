@@ -363,7 +363,15 @@ export default function MuseumMap({ pins, sites, t, ui }: { pins: MapPin[]; site
     map.on('zoom', spread);
     map.on('load', spread);
     spread();
-    const ro = new ResizeObserver(() => map.resize());
+    // If the map started before its box had a size (0 px tall), its first framing is wrong:
+    // frame again, once, when the box first gets a real size (nobody can have moved it yet).
+    let lastH = box.current.clientHeight;
+    const ro = new ResizeObserver(() => {
+      map.resize();
+      const h = box.current?.clientHeight ?? 0;
+      if (lastH < 2 && h >= 2 && all.length) fit(map, b, { padding: padding(), maxZoom: 14, duration: 0 });
+      lastH = h;
+    });
     ro.observe(box.current);
     const markerMap = markers.current;
     return () => { ro.disconnect(); map.remove(); mapRef.current = null; markerMap.clear(); };
