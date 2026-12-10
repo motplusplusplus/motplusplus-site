@@ -184,8 +184,8 @@ const vi: MuseumStrings = {
     twitterTitle: '+1 museum by any other name',
   },
   lang: { switchLabel: 'ngôn ngữ', offer: 'xem bằng tiếng việt?', offerYes: 'có', offerNo: 'không' },
-  status: { placements: '{n} điểm đặt', placement: '{n} điểm đặt', since: '{s} từ năm {y}', none: 'chưa có điểm đặt nào', onView: '{n} đang trưng bày', noneOnView: 'hiện không có tác phẩm nào đang trưng bày' },
-  legend: { sites: 'địa điểm MoT+++, theo lịch hẹn', past: 'các điểm đặt đã qua' },
+  status: { placements: '{n} điểm đặt', placement: '{n} điểm đặt', since: '{s} từ năm {y}', none: 'chưa có điểm đặt nào', onView: '{n} đang trưng bày', noneOnView: 'hiện không trưng bày' },
+  legend: { sites: 'địa điểm MoT+++, theo lịch hẹn', past: 'điểm đặt cũ' },
   panel: {
     aria: 'các địa điểm MoT+++ và các điểm đặt của +1 museum', sitesGroup: 'địa điểm MoT+++', placementsGroup: 'điểm đặt · {n}', byAppointment: 'theo lịch hẹn',
     siteRowAria: '{name}, {where}, theo lịch hẹn: xem trên bản đồ', placementRowAria: 'số {no}, {title}, {artist}, {dates}: xem trên bản đồ',

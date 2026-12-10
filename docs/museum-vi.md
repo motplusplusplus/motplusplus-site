@@ -21,9 +21,9 @@ Never translated: the names in `lib/i18n/protectedNames.ts`, artist and host nam
 | status.since | {s} since {y} | {s} từ năm {y} |
 | status.none | no placements yet | chưa có điểm đặt nào |
 | status.onView | {n} on view now | {n} đang trưng bày |
-| status.noneOnView | none on view now | hiện không có tác phẩm nào đang trưng bày |
+| status.noneOnView | none on view now | hiện không trưng bày |
 | legend.sites | MoT+++ sites, by appointment | địa điểm MoT+++, theo lịch hẹn |
-| legend.past | past placements | các điểm đặt đã qua |
+| legend.past | past placements | điểm đặt cũ |
 | panel.aria | MoT+++ sites and +1 museum placements | các địa điểm MoT+++ và các điểm đặt của +1 museum |
 | panel.sitesGroup | MoT+++ sites | địa điểm MoT+++ |
 | panel.placementsGroup | placements · {n} | điểm đặt · {n} |

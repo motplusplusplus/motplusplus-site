@@ -134,6 +134,12 @@ function quietSatellite(map: mapboxgl.Map) {
       const district = l.type === 'symbol' && /settlement-subdivision-label/.test(id);
       const road = l.type === 'symbol' && /^road-label/.test(id);
       if (!district && !road) { map.setLayoutProperty(id, 'visibility', 'none'); continue; }
+      if (district) {
+        // districts and wards only: the many numbered quarters ("Khu phố 21") are noise here
+        const f = map.getFilter(id);
+        const named = ['==', ['index-of', 'Khu ', ['to-string', ['get', 'name']]], -1];
+        map.setFilter(id, (f ? ['all', f, named] : named) as mapboxgl.FilterSpecification);
+      }
       if (road) {
         const major = ['match', ['get', 'class'], ['motorway', 'trunk', 'primary'], true, false];
         const f = map.getFilter(id);
