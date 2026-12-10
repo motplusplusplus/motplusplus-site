@@ -106,6 +106,17 @@ try {
     log(`map ready with pins ${dname}`, pins === 5, `${pins} pins`);
     const overlap = await page.evaluate(() => { const r = [...document.querySelectorAll('.mu-pin > span')].map(e => e.getBoundingClientRect()); let o = 0; for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) if (Math.hypot(r[i].x - r[j].x, r[i].y - r[j].y) < 20) o++; return o; });
     log(`no pins on top of each other ${dname}`, overlap === 0, `${overlap} overlapping pairs`);
+    const hidden = await page.evaluate(() => {
+      const box = document.querySelector('.mu-map-live')?.getBoundingClientRect();
+      const ctl = document.querySelector('.mu-ctl')?.getBoundingClientRect();
+      const hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+      return [...document.querySelectorAll('.mu-pin > span')].filter(e => {
+        const r = e.getBoundingClientRect();
+        const inside = box && r.left >= box.left && r.right <= box.right && r.top >= box.top && r.bottom <= box.bottom;
+        return !inside || (ctl && hit(r, ctl));
+      }).map(e => e.textContent);
+    });
+    log(`all pins in view, none under the controls ${dname}`, hidden.length === 0, hidden.length ? `hidden: ${hidden.join(', ')}` : 'all clear');
     await page.screenshot({ path: `${OUT}/museum-map--${dname}.png` });
 
     if (dname === 'phone') {

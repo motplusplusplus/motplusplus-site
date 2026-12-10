@@ -84,7 +84,10 @@ export default function MuseumMap({ pins }: { pins: MapPin[] }) {
   const padding = () => {
     const w = box.current?.clientWidth ?? 800;
     const p = w < 600 ? 44 : 80;
-    return { top: p, bottom: p, left: p, right: p };
+    // The controls column sits over the map's right edge (12px inset + a 44px column on
+    // phones, 40px on desktop). Keep the pins, ring included, clear of it.
+    const ctl = 12 + (w < 760 ? 44 : 40) + 2 + 13 + 12;
+    return { top: p, bottom: p, left: p, right: Math.max(p, ctl) };
   };
   const showAll = useCallback((animate = true) => {
     const map = mapRef.current;
