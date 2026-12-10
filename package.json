@@ -19,7 +19,9 @@
     "prewarm-images": "node scripts/prewarm-images.mjs",
     "deploy": "node scripts/deploy.js",
     "test:devices": "cd tests/devices && (test -d node_modules || npm install --silent) && node run.mjs",
-    "test:thirdparty": "cd tests/devices && (test -d node_modules || npm install --silent) && node thirdparty.mjs"
+    "test:thirdparty": "cd tests/devices && (test -d node_modules || npm install --silent) && node thirdparty.mjs",
+    "postbuild": "node scripts/postbuild-lang.mjs",
+    "museum-vi-doc": "node scripts/museum-vi-doc.mjs"
   },
   "dependencies": {
     "@portabletext/react": "^6.2.0",

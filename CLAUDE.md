@@ -229,6 +229,13 @@ chunks missing).
   (+1 salon, +1 amanaki) are `venue` docs with `hq == true`; the venue `address` is never
   fetched for them (the salon is a residential building: building pin, neighbourhood only).
   `/museum#salon` opens a site's card.
+- **Vietnamese (2026-12-10):** `/vi/museum`, `/vi/museum/[slug]`, `/vi/museum/inquire` share the English
+  components; words in `lib/i18n/museum.ts` (+ Sanity vn* fields). Brand names in
+  `lib/i18n/protectedNames.ts` are never translated, and the build fails if a Vietnamese string alters
+  one. After changing any Vietnamese string run `npm run museum-vi-doc` (docs/museum-vi.md). New
+  translated sections follow ARCHITECTURE.md §12 "Languages".
+- **Basemap:** black-and-white satellite by default (grayscale in the Mapbox style, never a CSS filter
+  on the map container), "satellite | map" toggle. See §12 "The map".
 
 ## Key data files
 - `events-data.json` — **LEGACY ARCHIVE** (339 events). All public events now

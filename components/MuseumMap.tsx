@@ -4,9 +4,14 @@
  *  It only draws: the panel rows, the archive and the pages are server-rendered HTML,
  *  and this file adds the live map over the static picture already in the page.
  *
- *  - Style: Mapbox light-v11, quieted at load (POIs, transit, numbers hidden), grayscale
- *    + a slight warm tint on .mapboxgl-canvas ONLY. Never put a CSS filter on
+ *  - Basemap (2026-12-10): black-and-white satellite by default, "satellite | map" to switch
+ *    (remembered in localStorage). Satellite = Mapbox satellite-streets-v12 made grayscale IN
+ *    THE STYLE (raster-saturation -1, a little less contrast and brightness), with only district
+ *    and major-road labels, light with a dark halo. "map" = light-v11, quieted at load, with
+ *    grayscale + a slight warm tint on .mapboxgl-canvas ONLY. Never put a CSS filter on
  *    .mapboxgl-canvas-container or any ancestor: it blanks the WebGL canvas.
+ *  - Words: every visible or spoken string comes in `t` (lib/i18n/museum.ts), so /museum and
+ *    /vi/museum share this file.
  *  - Pins: placements hollow and numbered (the open one fills); MoT+++ sites solid with
  *    "+1". Pins closer than a pin's width are set side by side (nos. 1 and 4 share
  *    14 Tôn Thất Đạm), recomputed as the zoom changes.
@@ -27,6 +32,9 @@ import { HCMC_CENTER, MAP_DEFAULT_ZOOM } from '@/lib/mapConstants';
 import { openGallery, preloadGallery, type GalleryItem } from '@/components/media/gallery';
 import { prefersReducedMotion } from '@/lib/trashWork';
 import { HOT, SELECT, OPEN, PHONE_MQ, emit, on, type HotDetail, type SelectDetail, type OpenDetail } from '@/lib/museumEvents';
+import { BASEMAP_KEY, type Basemap } from '@/lib/mapConstants';
+import { fmt } from '@/lib/i18n/fmt';
+import type { MapStrings, ViewerStrings } from '@/lib/i18n/museum';
 
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN ?? '';
 
@@ -37,6 +45,8 @@ export type MapPin = {
   key: string;
   no: number;
   title: string;
+  /** on /vi: the title's translation, shown beside it (flowers · hoa) */
+  titleTr?: string | null;
   artistLine: string;
   dates: string;
   lat: number;
@@ -63,7 +73,15 @@ export type MapSite = {
 };
 
 type Spot = MapPin | MapSite;
-const labelOf = (s: Spot) => (s.kind === 'site' ? `${s.name}, MoT+++ site, ${s.neighbourhood}, by appointment` : `no. ${s.no}, ${s.title}, ${s.artistLine}`);
+const labelOf = (s: Spot, t: MapStrings) => (s.kind === 'site'
+  ? fmt(t.siteLabel, { name: s.name, where: s.neighbourhood })
+  : fmt(t.placementLabel, { no: s.no, title: s.title, artist: s.artistLine }));
+
+const STYLES: Record<Basemap, string> = {
+  satellite: 'mapbox://styles/mapbox/satellite-streets-v12',
+  street: 'mapbox://styles/mapbox/light-v11',
+};
+const readBase = (): Basemap => { try { return localStorage.getItem(BASEMAP_KEY) === 'street' ? 'street' : 'satellite'; } catch { return 'satellite'; } };
 const nameOf = (s: Spot) => (s.kind === 'site' ? s.name : s.title);
 
 const thumbSrc = (t: NonNullable<Thumb>, w: number) =>
@@ -72,7 +90,17 @@ const thumbSrc = (t: NonNullable<Thumb>, w: number) =>
 const PIN_R = 15; // half a pin's ring (26-30px) plus its border
 const ease = (t: number) => 1 - Math.pow(1 - t, 3);
 
-function quietStyle(map: mapboxgl.Map) {
+/** fitBounds with padding. Mapbox keeps the padding of the last camera move and counts it
+ *  again in the next fit (live, the fit on 'load' put every pin under the sheet). So first
+ *  drop the kept padding without moving anything (the point at the canvas centre stays put),
+ *  then fit with the padding we want. */
+function fit(map: mapboxgl.Map, b: mapboxgl.LngLatBounds, o: mapboxgl.FitBoundsOptions) {
+  const c = map.getContainer();
+  map.jumpTo({ center: map.unproject([c.clientWidth / 2, c.clientHeight / 2]), padding: { top: 0, right: 0, bottom: 0, left: 0 } });
+  map.fitBounds(b, o);
+}
+
+function quietStreet(map: mapboxgl.Map) {
   for (const l of map.getStyle()?.layers ?? []) {
     const id = l.id;
     if (/poi|transit|airport|ferry|road-number|road-exit|aerialway|natural-point|water-point|building-number/.test(id)) {
@@ -89,7 +117,37 @@ function quietStyle(map: mapboxgl.Map) {
   }
 }
 
-export default function MuseumMap({ pins, sites }: { pins: MapPin[]; sites: MapSite[] }) {
+/** Satellite, black and white in the style itself; a few quiet labels (districts, major
+ *  roads), light with a soft dark halo; no roads drawn, no POIs. Nothing is added. */
+function quietSatellite(map: mapboxgl.Map) {
+  for (const l of map.getStyle()?.layers ?? []) {
+    const id = l.id;
+    try {
+      if (l.type === 'raster') {
+        map.setPaintProperty(id, 'raster-saturation', -1);
+        map.setPaintProperty(id, 'raster-contrast', -0.12);
+        map.setPaintProperty(id, 'raster-brightness-min', 0.06);
+        map.setPaintProperty(id, 'raster-brightness-max', 0.9);
+        continue;
+      }
+      if (l.type === 'background') continue;
+      const district = l.type === 'symbol' && /settlement-subdivision-label/.test(id);
+      const road = l.type === 'symbol' && /^road-label/.test(id);
+      if (!district && !road) { map.setLayoutProperty(id, 'visibility', 'none'); continue; }
+      if (road) {
+        const major = ['match', ['get', 'class'], ['motorway', 'trunk', 'primary'], true, false];
+        const f = map.getFilter(id);
+        map.setFilter(id, (f ? ['all', f, major] : major) as mapboxgl.FilterSpecification);
+      }
+      map.setPaintProperty(id, 'text-color', '#f1ede6');
+      map.setPaintProperty(id, 'text-halo-color', 'rgba(24, 22, 19, 0.78)');
+      map.setPaintProperty(id, 'text-halo-width', 1.3);
+      map.setPaintProperty(id, 'text-opacity', district ? 0.82 : 0.7);
+    } catch { /* a layer without that property */ }
+  }
+}
+
+export default function MuseumMap({ pins, sites, t, ui }: { pins: MapPin[]; sites: MapSite[]; t: MapStrings; ui?: ViewerStrings }) {
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const markers = useRef(new Map<string, HTMLButtonElement>());
@@ -97,6 +155,8 @@ export default function MuseumMap({ pins, sites }: { pins: MapPin[]; sites: MapS
   const [failed, setFailed] = useState(false);
   const [open, setOpenState] = useState<Spot | null>(null);
   const [full, setFull] = useState(false);
+  const [base, setBase] = useState<Basemap>(readBase);
+  const baseRef = useRef(base);
   const sheet = useRef<HTMLDivElement>(null);
   const photoRef = useRef<HTMLButtonElement>(null);
   const spots = useMemo<Spot[]>(() => [...sites, ...pins], [sites, pins]);
@@ -116,8 +176,11 @@ export default function MuseumMap({ pins, sites }: { pins: MapPin[]; sites: MapS
     const title = rel('.mu-otitle');
     const top = Math.max(m, title ? title.bottom - sr.top + 10 + PIN_R : m);
     // the controls column: 12px inset + 44px (phones) / 40px (desktop) + border
-    const right = 12 + (phone() ? 44 : 40) + 2 + 12 + PIN_R;
+    let right = 12 + (phone() ? 44 : 40) + 2 + 12 + PIN_R;
     if (phone()) {
+      // phones: "satellite | map" sits under the controls and is wider than their column
+      const base = rel('.mu-base');
+      if (base) right = Math.max(right, Math.round(sr.right - base.left + 6 + PIN_R));
       const peek = parseFloat(getComputedStyle(st).getPropertyValue('--mu-peek')) || 0;
       const sheetH = cardOpen ? Math.min(sr.height * 0.46, 330) : peek;
       return { top, right, bottom: Math.round(cueH + sheetH + 10 + PIN_R), left: m };
@@ -137,7 +200,7 @@ export default function MuseumMap({ pins, sites }: { pins: MapPin[]; sites: MapS
   const showAll = useCallback((animate = true) => {
     const map = mapRef.current;
     if (!map || !spots.length) return;
-    map.fitBounds(bounds(), { padding: padding(), maxZoom: 14, duration: animate && !prefersReducedMotion() ? 800 : 0, easing: ease });
+    fit(map, bounds(), { padding: padding(), maxZoom: 14, duration: animate && !prefersReducedMotion() ? 800 : 0, easing: ease });
   }, [bounds, padding, spots]);
 
   /** Fly to a spot: short and eased (never a cut), instant with reduced motion. */
@@ -147,7 +210,8 @@ export default function MuseumMap({ pins, sites }: { pins: MapPin[]; sites: MapS
     const zoom = Math.max(map.getZoom(), 13.5);
     const pad = padding(true);
     if (prefersReducedMotion()) { map.jumpTo({ center: [s.lng, s.lat], zoom, padding: pad }); return; }
-    map.flyTo({ center: [s.lng, s.lat], zoom, padding: pad, speed: 1.4, curve: 1.3, maxDuration: 1400, easing: ease, essential: true });
+    // a fixed duration: with maxDuration Mapbox jumps (no flight at all) when the path is long
+    map.flyTo({ center: [s.lng, s.lat], zoom, padding: pad, duration: 1100, curve: 1.3, easing: ease, essential: true });
   }, [padding]);
 
   const setOpen = useCallback((s: Spot | null) => {
@@ -190,7 +254,7 @@ export default function MuseumMap({ pins, sites }: { pins: MapPin[]; sites: MapS
     // link click itself (same page) and history moves too
     const click = (e: MouseEvent) => {
       const a = (e.target as Element | null)?.closest?.('a[href*="#"]') as HTMLAnchorElement | null;
-      if (a && a.pathname.replace(/\/$/, '') === '/museum' && location.pathname.replace(/\/$/, '') === '/museum') setTimeout(fromHash, 0);
+      if (a && a.pathname.replace(/\/$/, '') === location.pathname.replace(/\/$/, '')) setTimeout(fromHash, 0);
     };
     window.addEventListener('hashchange', fromHash);
     window.addEventListener('popstate', fromHash);
@@ -217,7 +281,7 @@ export default function MuseumMap({ pins, sites }: { pins: MapPin[]; sites: MapS
     const b = bounds();
     const map = new mapboxgl.Map({
       container: box.current,
-      style: 'mapbox://styles/mapbox/light-v11',
+      style: STYLES[baseRef.current],
       center: all.length ? b.getCenter() : HCMC_CENTER,
       zoom: MAP_DEFAULT_ZOOM,
       attributionControl: false,
@@ -228,9 +292,9 @@ export default function MuseumMap({ pins, sites }: { pins: MapPin[]; sites: MapS
       pitchWithRotate: false,
       touchPitch: false,
       locale: {
-        'ScrollZoomBlocker.CtrlMessage': 'use ctrl + scroll to zoom the map',
-        'ScrollZoomBlocker.CmdMessage': 'use ⌘ + scroll to zoom the map',
-        'TouchPanBlocker.Message': 'use two fingers to move the map',
+        'ScrollZoomBlocker.CtrlMessage': t.ctrlZoom,
+        'ScrollZoomBlocker.CmdMessage': t.cmdZoom,
+        'TouchPanBlocker.Message': t.twoFingers,
       },
     });
     mapRef.current = map;
@@ -238,15 +302,15 @@ export default function MuseumMap({ pins, sites }: { pins: MapPin[]; sites: MapS
     map.addControl(new mapboxgl.AttributionControl({ compact: true }), 'bottom-right');
     if (all.length) {
       // start a touch wide, then settle onto the pins (the padding goes with every move)
-      map.fitBounds(b, { padding: padding(), maxZoom: 14, duration: 0 });
+      fit(map, b, { padding: padding(), maxZoom: 14, duration: 0 });
       if (!reduced) map.setZoom(map.getZoom() - 0.6);
     }
     let loaded = false;
-    map.on('style.load', () => quietStyle(map));
+    map.on('style.load', () => (baseRef.current === 'satellite' ? quietSatellite : quietStreet)(map));
     map.on('load', () => {
       loaded = true;
       setReady(true);
-      if (all.length && !reduced) map.fitBounds(b, { padding: padding(), maxZoom: 14, duration: 1100, easing: ease });
+      if (all.length && !reduced) fit(map, b, { padding: padding(), maxZoom: 14, duration: 1100, easing: ease });
     });
     // The basemap failing (a 403 off the token's allowed URLs, a tile outage) must not
     // take the pins with it: fall back once to a plain warm ground, pins still live.
@@ -264,7 +328,7 @@ export default function MuseumMap({ pins, sites }: { pins: MapPin[]; sites: MapS
       const el = document.createElement('button');
       el.type = 'button';
       el.className = s.kind === 'site' ? 'mu-pin is-site' : 'mu-pin';
-      el.setAttribute('aria-label', labelOf(s));
+      el.setAttribute('aria-label', labelOf(s, t));
       el.dataset.key = s.key;
       const dot = document.createElement('span');
       dot.textContent = s.kind === 'site' ? '+1' : String(s.no);
@@ -303,7 +367,18 @@ export default function MuseumMap({ pins, sites }: { pins: MapPin[]; sites: MapS
     ro.observe(box.current);
     const markerMap = markers.current;
     return () => { ro.disconnect(); map.remove(); mapRef.current = null; markerMap.clear(); };
+    // t is fixed for the page: the map is built once
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bounds, padding, setOpen, spots]);
+
+  /** satellite | map: swap the style; the pins are DOM markers and stay */
+  const pickBase = (b: Basemap) => {
+    if (b === baseRef.current) return;
+    baseRef.current = b;
+    setBase(b);
+    try { localStorage.setItem(BASEMAP_KEY, b); } catch { /* private mode */ }
+    mapRef.current?.setStyle(STYLES[b]);
+  };
 
   // fullscreen: the real API where there is one, a fixed overlay where there is not (iPhone)
   const toggleFull = () => {
@@ -367,55 +442,60 @@ export default function MuseumMap({ pins, sites }: { pins: MapPin[]; sites: MapS
 
   const zoom = (d: number) => mapRef.current?.easeTo({ zoom: (mapRef.current.getZoom() ?? 12) + d, duration: prefersReducedMotion() ? 0 : 250 });
 
-  if (failed) return <p className="mu-map-note c-mono">the map could not load. everything on it is listed here and below.</p>;
+  if (failed) return <p className="mu-map-note c-mono">{t.failed}</p>;
 
   const photo = (s: Spot) => {
-    const t = s.thumb;
-    if (!t) return s.kind === 'site' ? null : <span className="mu-card-photo c-type" style={{ aspectRatio: '3 / 2' }}><span className="c-type-name">{s.title}</span></span>;
-    const ratio = t.w && t.h ? `${t.w} / ${t.h}` : '3 / 2';
+    const th = s.thumb;
+    if (!th) return s.kind === 'site' ? null : <span className="mu-card-photo c-type" style={{ aspectRatio: '3 / 2' }}><span className="c-type-name">{s.title}</span></span>;
+    const ratio = th.w && th.h ? `${th.w} / ${th.h}` : '3 / 2';
     // eslint-disable-next-line @next/next/no-img-element
-    const img = <img src={thumbSrc(t, 640)} alt="" width={t.w} height={t.h} />;
+    const img = <img src={thumbSrc(th, 640)} alt="" width={th.w} height={th.h} />;
     return s.items.length
-      ? <button ref={photoRef} type="button" className="mu-card-photo" aria-label={`view the photos of ${nameOf(s)}`} style={{ aspectRatio: ratio }}
-          onClick={() => openGallery({ items: s.items, index: 0, title: nameOf(s), thumbFor: k => (k === 0 ? photoRef.current : null) })}>{img}</button>
+      ? <button ref={photoRef} type="button" className="mu-card-photo" aria-label={fmt(t.photosOf, { name: nameOf(s) })} style={{ aspectRatio: ratio }}
+          onClick={() => openGallery({ items: s.items, index: 0, title: nameOf(s), ui, thumbFor: k => (k === 0 ? photoRef.current : null) })}>{img}</button>
       : <span className="mu-card-photo is-static" style={{ aspectRatio: ratio }}>{img}</span>;
   };
 
   return (
     <>
-      <div ref={box} className={`mu-map-live${ready ? ' is-ready' : ''}`} aria-label="map of the +1 museum placements and MoT+++ sites" role="region" />
-      <div className="mu-ctl" role="group" aria-label="map controls" hidden={!ready}>
-        <button type="button" onClick={() => zoom(1)} aria-label="zoom in"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg></button>
-        <button type="button" onClick={() => zoom(-1)} aria-label="zoom out"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4 10h12" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg></button>
-        <button type="button" onClick={() => showAll()} aria-label="show everything on the map" className="mu-ctl-text">all</button>
-        <button type="button" onClick={toggleFull} aria-label={full ? 'leave full screen' : 'full screen'} aria-pressed={full}>
+      <div ref={box} className={`mu-map-live${ready ? ' is-ready' : ''}${base === 'satellite' ? ' is-sat' : ''}`} aria-label={t.region} role="region" />
+      <div className="mu-ctl" role="group" aria-label={t.controls} hidden={!ready}>
+        <button type="button" onClick={() => zoom(1)} aria-label={t.zoomIn}><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg></button>
+        <button type="button" onClick={() => zoom(-1)} aria-label={t.zoomOut}><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4 10h12" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg></button>
+        <button type="button" onClick={() => showAll()} aria-label={t.allAria} className="mu-ctl-text">{t.all}</button>
+        <button type="button" onClick={toggleFull} aria-label={full ? t.leaveFull : t.full} aria-pressed={full}>
           {full
             ? <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M8 3v5H3M12 3v5h5M8 17v-5H3M12 17v-5h5" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg>
             : <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M3 8V3h5M17 8V3h-5M3 12v5h5M17 12v5h-5" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg>}
         </button>
       </div>
+      <div className="mu-base c-mono" role="group" aria-label={t.style} hidden={!ready}>
+        <button type="button" aria-pressed={base === 'satellite'} onClick={() => pickBase('satellite')}>{t.satellite}</button>
+        <span aria-hidden="true">|</span>
+        <button type="button" aria-pressed={base === 'street'} onClick={() => pickBase('street')}>{t.street}</button>
+      </div>
       {open && (
-        <div ref={sheet} className={`mu-card${open.kind === 'site' ? ' is-site' : ''}${open.thumb ? '' : ' no-photo'}`} role="dialog" aria-label={labelOf(open)}
+        <div ref={sheet} className={`mu-card${open.kind === 'site' ? ' is-site' : ''}${open.thumb ? '' : ' no-photo'}`} role="dialog" aria-label={labelOf(open, t)}
           onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
           <span className="mu-card-grab" aria-hidden="true" />
           {photo(open)}
           {open.kind === 'site' ? (
             <>
-              <p className="c-mono mu-card-no">MoT+++ site</p>
+              <p className="c-mono mu-card-no">{t.siteKind}</p>
               <p className="mu-card-title">{open.name}</p>
-              <p className="c-mono mu-card-facts">{[open.neighbourhood, open.byAppointment ? 'by appointment only' : ''].filter(Boolean).join(' · ')}</p>
+              <p className="c-mono mu-card-facts">{[open.neighbourhood, open.byAppointment ? t.byAppointmentOnly : ''].filter(Boolean).join(' · ')}</p>
               {open.line && <p className="mu-card-line">{open.line}</p>}
-              <a className="mu-card-book" href={open.visitHref}>book a visit</a>
+              <a className="mu-card-book" href={open.visitHref}>{t.book}</a>
             </>
           ) : (
             <>
-              <p className="c-mono mu-card-no">no. {open.no}</p>
-              <p className="mu-card-title">{open.title}</p>
+              <p className="c-mono mu-card-no">{fmt(t.no, { n: open.no })}</p>
+              <p className="mu-card-title">{open.title}{open.titleTr && <span className="mu-tr" lang="vi"> · {open.titleTr}</span>}</p>
               <p className="c-mono mu-card-facts">{[open.artistLine, open.dates].filter(Boolean).join(' · ')}</p>
-              <a className="c-mono mu-card-go" href={`/museum/${open.key}/`}>view placement →</a>
+              <a className="c-mono mu-card-go" href={`${t.base}${open.key}/`}>{t.view}</a>
             </>
           )}
-          <button type="button" className="mu-card-x" aria-label="close" onClick={close}>
+          <button type="button" className="mu-card-x" aria-label={t.close} onClick={close}>
             <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg>
           </button>
         </div>

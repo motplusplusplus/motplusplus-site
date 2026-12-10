@@ -520,9 +520,8 @@ No unused fields, no missing-but-expected fields.
 | `contactMethod` | string | ✓ |
 | `hostEmail` | string | ✗ not queried — internal contact field, presumably for a future inquiry-routing flow |
 
-`titleVi`/`descriptionVi` exist for Vietnamese localization but the museum
-map UI never reads them — the same EN/VN gap that events closed (`vnTitle`/
-`vnDescription` **are** queried for events).
+Vietnamese fields (`vnTitle`, `vnDescription`, `vnMedium`, `vnHostName`, photo
+`vnCaption`/`vnAlt`) are read for /vi/museum since 2026-12-10 (§12 "Languages").
 
 ### `trashItem`
 
@@ -979,6 +978,30 @@ names, titles and dates were a deliberate authorial choice).
 - Every camera move passes the padding of what covers the map (title, controls, panel or
   sheet, cue, an open card), so no pin starts or lands under them.
 
+### Languages: /vi/museum (2026-12-10)
+
+The +1 museum is the first part of the site in Vietnamese, built so the rest can follow:
+
+| What | Where |
+|---|---|
+| Locales, `/vi` paths, hreflang + canonical (`alternatesFor`), which sections are translated (`TRANSLATED`) | `lib/i18n/locale.ts` |
+| Names never translated (MoT+++, a.Farm, +1 salon, "mot \| mót \| hoard", …) and the check | `lib/i18n/protectedNames.ts` |
+| Every museum string, EN + VI (page, map, viewer, placement pages, correction form) | `lib/i18n/museum.ts`; the inquiry form: `lib/i18n/museumInquire.ts` |
+| The build check (dictionary + Sanity vn* fields keep the protected names; a bad string fails `next build`) | `lib/i18n/museumCheck.ts`, called while /vi pages render |
+| Shared page components (English and Vietnamese pages are thin wrappers) | `app/museum/MuseumIndex.tsx`, `PlacementView.tsx`, `inquire/InquireForm.tsx`; `app/vi/museum/**` |
+| "en \| vi" switch (remembered in localStorage), the one-time "xem bằng tiếng việt?" offer (never a redirect) | `components/i18n/LangSwitch.tsx` |
+| `<html lang="vi">`: rewritten in `out/vi/**` after the build (the root layout is shared), kept across client navigation | `scripts/postbuild-lang.mjs` (npm `postbuild` + `scripts/deploy.js`), `components/i18n/HtmlLang.tsx` |
+| Every Vietnamese string for reviewers (generated, not a gate) | `docs/museum-vi.md` ← `npm run museum-vi-doc` |
+
+- Sanity: `museumLocation.vnTitle`, `vnDescription`, `vnMedium`, `vnHostName` (only for a descriptive host
+  line like "the street"; names stay as written), photo `vnCaption` / `vnAlt`; `venue.vnSiteLine`, photo
+  `vnAlt`. `localized()` / `localizedSite()` in lib/museum.ts swap them in (English where empty), put
+  dates in Vietnamese ("tháng 4 năm 2019") and "District 12" as "Quận 12". Titles stay as written, with
+  the translation quiet beside them ("flowers · hoa").
+- To translate another section: add its prefix to `TRANSLATED`, its strings to a `lib/i18n/<section>.ts`
+  dictionary (run through `assertProtected`), and thin pages under `app/vi/`; the switch, hreflang,
+  `<html lang>` and the sitemap pattern come with it.
+
 ### MoT+++ sites (+1 salon, +1 amanaki)
 
 - `venue` records with `hq == true` and the Studio's "MoT+++ site" fields (name on the map,
@@ -1022,16 +1045,23 @@ names, titles and dates were a deliberate authorial choice).
 
 ### The map
 
-- Mapbox `light-v11`, quieted at style load (POIs, transit, numbers hidden; labels muted).
-  `filter` goes on `.mapboxgl-canvas` **only** (grayscale + a slight warm tint): a filter on
-  `.mapboxgl-canvas-container` or any ancestor blanks the WebGL canvas.
+- Basemap: **black-and-white satellite by default** (`satellite-streets-v12`, made grayscale in the
+  style itself: raster-saturation -1, contrast -0.12, brightness 0.06-0.9; only district and major-road
+  labels, light with a dark halo; nothing added), or the warm street map (`light-v11`, quieted at style
+  load). "satellite | map" switches (localStorage `mot:museum:basemap`); an inline script gives a
+  visitor who chose the street map the street placeholder before it loads. Pins carry a light halo for
+  dark imagery. `filter` goes on `.mapboxgl-canvas` **only** (street map: grayscale + a slight warm
+  tint; satellite: none): a filter on `.mapboxgl-canvas-container` or any ancestor blanks the WebGL canvas.
+- Camera: Mapbox keeps the padding of the last camera move and counts it again in the next `fitBounds`;
+  `fit()` in MuseumMap.tsx drops it first (without moving the view). Fly-tos use a fixed duration:
+  with `maxDuration` Mapbox jumps instead of flying when the path is long.
 - Hollow numbered pins; pins closer than 30 px on screen are set side by side (recomputed on
   zoom; nos. 1 and 4 share Hoàng Thị Coffee). Tap → a card (bottom sheet on phones, swipe
   down or tap away to close; floating card on desktop) whose photo opens the viewer.
 - `cooperativeGestures`: one finger scrolls the page, two move the map; ctrl/⌘ + wheel zooms.
   Mapbox's own controls are not added (site-style +/−, "all", full screen); attribution is
   compact.
-- The band shows a static picture of the pins until the live map fades in over it. If the
+- The stage shows a static picture of the pins (grayscale satellite, or street for those who chose it) until the live map fades in over it. If the
   basemap fails to load (tile outage, or a 403 because the page is not on one of the
   token's allowed URLs: previews and localhost), the map falls back to a plain warm ground
   with the pins still working.

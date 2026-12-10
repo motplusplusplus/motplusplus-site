@@ -8,7 +8,7 @@ import type { Para } from '@/lib/prose';
 
 const WORDS_PER_LINE = 11; // ~65ch at 16px
 
-export default function Prose({ paras, limit = 120, className = 'c-bio', lang }: { paras: Para[]; limit?: number; className?: string; lang?: string }) {
+export default function Prose({ paras, limit = 120, className = 'c-bio', lang, labels }: { paras: Para[]; limit?: number; className?: string; lang?: string; labels?: { more: string; less: string } }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const words = paras.reduce((n, p) => n + p.map(s => s.t).join('').split(/\s+/).filter(Boolean).length, 0);
@@ -31,7 +31,7 @@ export default function Prose({ paras, limit = 120, className = 'c-bio', lang }:
       </div>
       {collapsible && (
         <button type="button" className="mot-link c-mono c-readmore" aria-expanded={open} aria-controls={id} onClick={() => setOpen(o => !o)} style={{ minHeight: 44 }}>
-          {open ? 'read less' : 'read more'}
+          {open ? (labels?.less ?? 'read less') : (labels?.more ?? 'read more')}
         </button>
       )}
     </div>

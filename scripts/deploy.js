@@ -108,6 +108,8 @@ function main() {
     execSync('sleep 20');
     run('npx next build --webpack');
   }
+  // npm's postbuild does not run here (next build is called directly): /vi pages get lang="vi"
+  run('node scripts/postbuild-lang.mjs');
   run('npx wrangler deploy');
   run('node scripts/purge-cache.js'); // purge BEFORE verify so verify validates the post-purge state
   run('node scripts/verify-deploy.js');

@@ -14,6 +14,9 @@
 
 import type PhotoSwipeType from 'photoswipe';
 import { prefersReducedMotion } from '@/lib/trashWork';
+import type { ViewerStrings } from '@/lib/i18n/museum';
+
+const UI_EN: ViewerStrings = { close: 'close', zoom: 'zoom', prev: 'previous', next: 'next', share: 'share', shareAria: 'share this image', copied: 'link copied', error: 'this image could not be loaded', photo: 'photo: {name}' };
 
 export type GalleryItem = {
   url?: string;           // image (or a video's still)
@@ -68,6 +71,8 @@ export type OpenGallery = {
   thumbFor?: (i: number) => HTMLElement | null;
   /** write #view-N into the address so back closes and links can be shared */
   history?: boolean;
+  /** the viewer's words (lib/i18n): English unless a translated page passes its own */
+  ui?: ViewerStrings;
 };
 
 export async function openGallery(o: OpenGallery): Promise<void> {
@@ -76,6 +81,7 @@ export async function openGallery(o: OpenGallery): Promise<void> {
   preloadGallery();
   const { default: PhotoSwipe } = await mod!;
   const reduced = prefersReducedMotion();
+  const ui = o.ui ?? UI_EN;
 
   const dataSource = o.items.map(it => {
     if (it.video && embedUrl(it.video)) {
@@ -112,8 +118,8 @@ export async function openGallery(o: OpenGallery): Promise<void> {
     zoom: !isTouch,
     zoomSVG: ICON_ZOOM, closeSVG: ICON_CLOSE, arrowPrevSVG: ICON_ARROW, arrowNextSVG: ICON_ARROW,
     counter: o.items.length > 1, arrowPrev: o.items.length > 1, arrowNext: o.items.length > 1,
-    closeTitle: 'close', zoomTitle: 'zoom', arrowPrevTitle: 'previous', arrowNextTitle: 'next',
-    errorMsg: 'this image could not be loaded',
+    closeTitle: ui.close, zoomTitle: ui.zoom, arrowPrevTitle: ui.prev, arrowNextTitle: ui.next,
+    errorMsg: ui.error,
     paddingFn: () => ({ top: 56, bottom: 72, left: 0, right: 0 }),
     returnFocus: true, trapFocus: true,
   });
@@ -154,14 +160,14 @@ export async function openGallery(o: OpenGallery): Promise<void> {
 
   pswp.on('uiRegister', () => {
     pswp.ui!.registerElement({
-      name: 'share', order: 9, isButton: true, title: 'share', ariaLabel: 'share this image', html: ICON_SHARE,
+      name: 'share', order: 9, isButton: true, title: ui.share, ariaLabel: ui.shareAria, html: ICON_SHARE,
       onClick: async () => {
         const url = `${window.location.origin}${base}#view-${pswp.currIndex + 1}`;
         if (isTouch && typeof navigator.share === 'function') { try { await navigator.share({ title: o.title, url }); } catch { /* dismissed */ } return; }
         let ok = false;
         try { await navigator.clipboard.writeText(url); ok = true; } catch { /* no permission */ }
         const t = pswp.element?.querySelector('.mv-toast');
-        if (t) { t.textContent = ok ? 'link copied' : url; t.classList.add('is-on'); setTimeout(() => t.classList.remove('is-on'), 1800); }
+        if (t) { t.textContent = ok ? ui.copied : url; t.classList.add('is-on'); setTimeout(() => t.classList.remove('is-on'), 1800); }
       },
     });
     pswp.ui!.registerElement({ name: 'toast', appendTo: 'root', onInit: el => { el.className = 'mv-toast'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); } });
@@ -172,7 +178,7 @@ export async function openGallery(o: OpenGallery): Promise<void> {
         el.setAttribute('aria-live', 'polite');
         const render = () => {
           const it = o.items[pswp.currIndex];
-          const parts = [it?.caption, it?.credit ? `photo: ${it.credit}` : null].filter(Boolean) as string[];
+          const parts = [it?.caption, it?.credit ? ui.photo.replace('{name}', it.credit) : null].filter(Boolean) as string[];
           el.innerHTML = parts.map(esc).join(' · ');
         };
         pswp.on('change', render);
@@ -182,7 +188,7 @@ export async function openGallery(o: OpenGallery): Promise<void> {
   });
   pswp.on('afterInit', () => {
     pswp.element?.setAttribute('aria-label', o.title);
-    for (const [k, label] of Object.entries({ close: 'close', zoom: 'zoom', share: 'share', 'arrow--prev': 'previous', 'arrow--next': 'next' })) {
+    for (const [k, label] of Object.entries({ close: ui.close, zoom: ui.zoom, share: ui.share, 'arrow--prev': ui.prev, 'arrow--next': ui.next })) {
       const b = pswp.element?.querySelector<HTMLElement>(`.pswp__button--${k}`);
       if (!b) continue;
       if (!b.getAttribute('aria-label')) b.setAttribute('aria-label', b.getAttribute('title') || label);

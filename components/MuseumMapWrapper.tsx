@@ -9,10 +9,11 @@
 import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState } from 'react';
 import type { MapPin, MapSite } from './MuseumMap';
+import type { MapStrings, ViewerStrings } from '@/lib/i18n/museum';
 
 const MuseumMap = dynamic(() => import('./MuseumMap'), { ssr: false, loading: () => null });
 
-export default function MuseumMapWrapper({ pins, sites }: { pins: MapPin[]; sites: MapSite[] }) {
+export default function MuseumMapWrapper({ pins, sites, t, ui }: { pins: MapPin[]; sites: MapSite[]; t: MapStrings; ui?: ViewerStrings }) {
   const anchor = useRef<HTMLSpanElement>(null);
   const [go, setGo] = useState(false);
   useEffect(() => {
@@ -26,5 +27,5 @@ export default function MuseumMapWrapper({ pins, sites }: { pins: MapPin[]; site
     io.observe(el);
     return () => io.disconnect();
   }, []);
-  return <><span ref={anchor} hidden />{go && <MuseumMap pins={pins} sites={sites} />}</>;
+  return <><span ref={anchor} hidden />{go && <MuseumMap pins={pins} sites={sites} t={t} ui={ui} />}</>;
 }

@@ -33,7 +33,178 @@ const tap = async (cdp, x, y) => {
 };
 const center = (page, sel) => page.evaluate(s => { const el = document.querySelector(s); if (!el) return null; const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel);
 
-const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox'] });
+// a long protocol timeout: on live, opening a fresh page right after a heavy one timed out at the default
+const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox'], protocolTimeout: 180000 });
+
+/** pins in view and clear of everything over the map (title, controls, basemap toggle, panel/sheet, cue, card) */
+const framingOf = page => page.evaluate(() => {
+  const st = document.getElementById('map').getBoundingClientRect();
+  const covers = ['.mu-otitle', '.mu-ctl', '.mu-base', '.mu-panel:not(.is-collapsed):not(.is-under)', '.mu-cue', '.mu-card']
+    .map(s => [s, document.querySelector(s)?.getBoundingClientRect()]).filter(([, r]) => r && r.width && r.height);
+  const hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+  return [...document.querySelectorAll('.mu-pin > span')].flatMap(e => {
+    const r = e.getBoundingClientRect();
+    if (r.left < st.left || r.right > st.right || r.top < st.top || r.bottom > st.bottom) return [`${e.textContent} off the map`];
+    return covers.filter(([, c]) => hit(r, c)).map(([s]) => `${e.textContent} under ${s}`);
+  });
+});
+
+async function openStage(dev, path, { lang, fresh } = {}) {
+  // fresh: a new browser context, so nothing saved by earlier checks (a language choice) applies
+  const page = await (fresh ? await browser.createBrowserContext() : browser).newPage();
+  if (dev.ua) await page.setUserAgent(dev.ua);
+  await page.setViewport(dev.viewport);
+  await page.evaluateOnNewDocument(l => {
+    window.__cls = 0;
+    new PerformanceObserver(x => { for (const e of x.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true });
+    if (l) Object.defineProperty(navigator, 'languages', { get: () => l });
+  }, lang ?? null);
+  const cdp = await page.createCDPSession();
+  await page.goto(`${BASE}${path}`, { waitUntil: 'networkidle2', timeout: 60000 });
+  await page.waitForSelector('.mu-map-live.is-ready', { timeout: 20000 }).catch(() => null);
+  await wait(2200);
+  return { page, cdp };
+}
+const press = async (dname, page, cdp, sel) => {
+  const c = await center(page, sel);
+  if (!c) return false;
+  if (dname === 'phone') await tap(cdp, c[0], c[1]); else await page.mouse.click(c[0], c[1]);
+  return true;
+};
+
+// ── the basemap (satellite | map) and the Vietnamese pages, at 390 px and 1440 px ──
+async function basemapAndVietnamese() {
+  for (const [dname, dev] of [['phone', PHONE], ['desktop', DESK]]) {
+    // satellite is the default, black and white in the style; the placeholder matches it
+    let { page, cdp } = await openStage(dev, '/museum/');
+    const sat = await page.evaluate(() => ({
+      sat: !!document.querySelector('.mu-map-live.is-sat'),
+      pic: document.querySelector('.mu-map-static')?.currentSrc ?? '',
+      pressed: document.querySelector('.mu-base button[aria-pressed="true"]')?.textContent,
+      canvasFilter: getComputedStyle(document.querySelector('.mu-map-live .mapboxgl-canvas') ?? document.body).filter,
+      halo: getComputedStyle(document.querySelector('.mu-pin > span')).boxShadow,
+      siteHalo: getComputedStyle(document.querySelector('.mu-pin.is-site > span')).boxShadow,
+    }));
+    log(`satellite by default, grayscale in the style ${dname}`, sat.sat && /satellite-v9/.test(sat.pic) && sat.pressed === 'satellite' && sat.canvasFilter === 'none',
+      `${sat.pressed}; placeholder ${sat.pic.match(/styles\/v1\/([^/]+\/[^/]+)/)?.[1]}; canvas filter ${sat.canvasFilter}`);
+    log(`pins carry a light halo ${dname}`, /rgba\(246, 243, 238/.test(sat.halo) && /rgba\(246, 243, 238/.test(sat.siteHalo), sat.halo.slice(0, 60));
+    const fs0 = await framingOf(page);
+    log(`pin framing on satellite ${dname}`, fs0.length === 0, fs0.join('; ') || 'all clear');
+    await page.screenshot({ path: `${OUT}/museum-satellite--${dname}.png` });
+    await press(dname, page, cdp, '.mu-pin[data-key="tran-minh-duc-flowers"]');
+    await wait(900);
+    await page.screenshot({ path: `${OUT}/museum-pin-card-satellite--${dname}.png` });
+    await page.evaluate(() => document.querySelector('.mu-card-x')?.click());
+    await wait(300);
+    // switch to the street map: remembered, and the placeholder follows on the next visit
+    await press(dname, page, cdp, '.mu-base button:last-of-type');
+    await wait(2500);
+    const st = await page.evaluate(() => ({ sat: !!document.querySelector('.mu-map-live.is-sat'), kept: localStorage.getItem('mot:museum:basemap'), pins: document.querySelectorAll('.mu-pin').length }));
+    log(`"map" switches to the street map and is remembered ${dname}`, !st.sat && st.kept === 'street' && st.pins === 7, JSON.stringify(st));
+    await page.screenshot({ path: `${OUT}/museum-street--${dname}.png` });
+    await page.close();
+    ({ page, cdp } = await openStage(dev, '/museum/'));
+    const again = await page.evaluate(() => ({ base: document.getElementById('map').dataset.base, pic: document.querySelector('.mu-map-static')?.currentSrc ?? '', sat: !!document.querySelector('.mu-map-live.is-sat'), cls: window.__cls }));
+    log(`the street choice holds on the next visit, no flash ${dname}`, again.base === 'street' && /light-v11/.test(again.pic) && !again.sat && again.cls < 0.02, `placeholder ${again.pic.match(/styles\/v1\/([^/]+\/[^/]+)/)?.[1]}; CLS ${again.cls.toFixed(4)}`);
+    const fs1 = await framingOf(page);
+    log(`pin framing on the street map ${dname}`, fs1.length === 0, fs1.join('; ') || 'all clear');
+    await press(dname, page, cdp, '.mu-base button:first-of-type');
+    await wait(1500);
+    await page.close();
+
+    // ── /vi/museum ──
+    ({ page, cdp } = await openStage(dev, '/vi/museum/'));
+    const vi = await page.evaluate(() => ({
+      lang: document.documentElement.lang,
+      alt: [...document.querySelectorAll('link[rel="alternate"][hreflang]')].map(l => l.getAttribute('hreflang')).join(','),
+      canonical: document.querySelector('link[rel="canonical"]')?.href,
+      status: document.querySelector('.mu-pstatus')?.textContent,
+      group: document.querySelector('.mu-pgroup')?.textContent,
+      zoom: document.querySelector('.mu-ctl button')?.getAttribute('aria-label'),
+      base: [...document.querySelectorAll('.mu-base button')].map(b => b.textContent).join(' | '),
+      cue: document.querySelector('.mu-cue')?.textContent,
+      tr: document.querySelector('.mu-prow[data-key="tran-minh-duc-flowers"] .mu-pname')?.textContent,
+      switchOn: document.querySelector('.mu-otitle .mot-lang a.is-on')?.textContent,
+      hs: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      cls: window.__cls,
+    }));
+    log(`/vi/museum: lang, hreflang, canonical ${dname}`, vi.lang === 'vi' && /en/.test(vi.alt) && /vi/.test(vi.alt) && vi.canonical?.endsWith('/vi/museum/'), `${vi.lang}; ${vi.alt}; ${vi.canonical}`);
+    log(`/vi/museum: map UI in Vietnamese ${dname}`, vi.status?.startsWith('5 điểm đặt từ năm 2017') && vi.group === 'địa điểm MoT+++' && vi.zoom === 'phóng to' && vi.base === 'vệ tinh | bản đồ' && /cuộn xuống/.test(vi.cue) && vi.tr === 'flowers · hoa' && vi.switchOn === 'vi',
+      `${vi.status} | ${vi.group} | ${vi.zoom} | ${vi.base} | ${vi.tr}`);
+    log(`/vi/museum: no layout shift, no sideways scroll ${dname}`, vi.cls < 0.02 && vi.hs <= 0, `CLS ${vi.cls.toFixed(4)}, overflow ${vi.hs}px`);
+    const fv = await framingOf(page);
+    log(`/vi/museum: pin framing with the longer strings ${dname}`, fv.length === 0, fv.join('; ') || 'all clear');
+    await page.screenshot({ path: `${OUT}/museum-vi-first-screen--${dname}.png` });
+    await press(dname, page, cdp, '.mu-pin[data-key="tran-minh-duc-flowers"]');
+    await wait(900);
+    const vcard = await page.evaluate(() => ({ text: document.querySelector('.mu-card')?.innerText.replace(/\s+/g, ' ') ?? '', go: document.querySelector('.mu-card-go')?.getAttribute('href') }));
+    log(`/vi/museum: the card in Vietnamese ${dname}`, /số 3/.test(vcard.text) && /hoa/.test(vcard.text) && /tháng 4 năm 2019/.test(vcard.text) && vcard.go === '/vi/museum/tran-minh-duc-flowers/', `${vcard.text.slice(0, 90)}; ${vcard.go}`);
+    await page.screenshot({ path: `${OUT}/museum-vi-card--${dname}.png` });
+    // the card's photo opens the viewer, in Vietnamese
+    await press(dname, page, cdp, '.mu-card-photo');
+    await wait(900);
+    const vv = await page.evaluate(() => ({ open: !!document.querySelector('.pswp--open'), close: document.querySelector('.pswp__button--close')?.getAttribute('aria-label'), next: document.querySelector('.pswp__button--arrow--next')?.getAttribute('aria-label') }));
+    log(`/vi/museum: the viewer in Vietnamese ${dname}`, vv.open && vv.close === 'đóng' && (!vv.next || vv.next === 'ảnh sau'), JSON.stringify(vv));
+    await page.screenshot({ path: `${OUT}/museum-vi-viewer--${dname}.png` });
+    await page.keyboard.press('Escape'); await wait(600);
+    if (await page.evaluate(() => !!document.querySelector('.pswp'))) { await page.goBack(); await wait(600); }
+    await page.evaluate(() => document.querySelector('.mu-card-x')?.click());
+    await wait(300);
+    if (dname === 'phone') {
+      const g = await center(page, '.mu-grab');
+      await tap(cdp, g[0], g[1]); await wait(500);
+      await page.screenshot({ path: `${OUT}/museum-vi-sheet-up--phone.png` });
+      await tap(cdp, g[0], g[1]); await wait(300);
+      const g2 = await center(page, '.mu-grab'); await tap(cdp, g2[0], g2[1]); await wait(400);
+    }
+    // the switch: to English, and the choice is kept
+    await page.evaluate(() => document.querySelector('.mu-otitle .mot-lang a[hreflang="en"]').click());
+    await page.waitForNavigation({ waitUntil: 'networkidle2', timeout: 30000 }).catch(() => null);
+    const sw = await page.evaluate(() => ({ path: location.pathname, lang: document.documentElement.lang, kept: localStorage.getItem('mot:lang:choice') }));
+    log(`"en | vi" links to the same page and remembers ${dname}`, sw.path === '/museum/' && sw.lang === 'en' && sw.kept === 'en', JSON.stringify(sw));
+    // #salon on /vi
+    await page.goto('about:blank');
+    await page.goto(`${BASE}/vi/museum/#salon`, { waitUntil: 'networkidle2', timeout: 60000 });
+    await page.waitForSelector('.mu-card', { timeout: 20000 }).catch(() => null);
+    await wait(1800);
+    const vs = await page.evaluate(() => { const c = document.querySelector('.mu-card'); return { text: c?.innerText.replace(/\s+/g, ' ') ?? '', book: decodeURIComponent(c?.querySelector('.mu-card-book')?.getAttribute('href') ?? '') }; });
+    log(`/vi/museum#salon: the site card in Vietnamese ${dname}`, /\+1 salon/.test(vs.text) && /chỉ theo lịch hẹn/.test(vs.text) && /đang trưng bày và để bán/.test(vs.text) && /đặt lịch tham quan/.test(vs.text) && /subject=đặt lịch tham quan: \+1 salon/.test(vs.book), vs.text.slice(0, 120));
+    await page.screenshot({ path: `${OUT}/museum-vi-hq-card--${dname}.png` });
+    await page.close();
+
+    // ── a /vi placement page ──
+    ({ page, cdp } = await openStage(dev, '/vi/museum/tran-minh-duc-flowers/'));
+    const vp = await page.evaluate(() => ({
+      lang: document.documentElement.lang, h1: document.querySelector('h1')?.textContent, tr: document.querySelector('.c-ev-vn')?.textContent,
+      dl: document.querySelector('.c-ev-dl')?.innerText.replace(/\s+/g, ' '), text: document.querySelector('.c-prose')?.textContent.slice(0, 40),
+      corr: document.querySelector('.c-foot-note button')?.textContent, sw: document.querySelector('.mu-crumbs .mot-lang a[hreflang="en"]')?.getAttribute('href'),
+      grid: document.querySelector('.c-gallery button')?.getAttribute('aria-label'), cls: window.__cls, map: !!document.querySelector('.mu-static-map'), hs: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    }));
+    log(`/vi placement page in Vietnamese ${dname}`, vp.lang === 'vi' && vp.h1 === 'flowers' && vp.tr === 'hoa' && /chất liệu/.test(vp.dl) && /tháng 4 năm 2019/.test(vp.dl) && /^chữ flowers/.test(vp.text ?? '') && /đề xuất chỉnh sửa/.test(vp.corr ?? '') && vp.sw === '/museum/tran-minh-duc-flowers/' && /^xem /.test(vp.grid ?? ''),
+      `${vp.h1} · ${vp.tr}; ${vp.dl?.slice(0, 120)}; ${vp.grid}`);
+    // off the token's allowed URLs (localhost, previews) the small static map is refused and removed: that shift is not counted there
+    log(`/vi placement page: no layout shift, no sideways scroll ${dname}`, (vp.cls < 0.02 || (!vp.map && !BASE.includes('motplusplusplus.com'))) && vp.hs <= 0, `CLS ${vp.cls.toFixed(4)}${vp.map ? '' : ' (static map refused here)'}, overflow ${vp.hs}px`);
+    await page.screenshot({ path: `${OUT}/museum-vi-page--${dname}.png` });
+    await page.evaluate(() => document.querySelector('.c-gallery button')?.scrollIntoView({ block: 'center' }));
+    await wait(400);
+    if (await press(dname, page, cdp, '.c-gallery button')) {
+      await wait(900);
+      const gv = await page.evaluate(() => ({ open: !!document.querySelector('.pswp--open'), cap: document.querySelector('.gv-cap')?.textContent ?? '', close: document.querySelector('.pswp__button--close')?.getAttribute('aria-label') }));
+      log(`/vi placement page: the viewer in Vietnamese ${dname}`, gv.open && gv.close === 'đóng', JSON.stringify(gv));
+      await page.keyboard.press('Escape'); await wait(500);
+    }
+    await page.close();
+  }
+
+  // a browser that asks for Vietnamese, no choice saved: a quiet one-time offer, never a redirect
+  const { page } = await openStage(PHONE, '/museum/', { lang: ['vi-VN', 'vi', 'en'], fresh: true });
+  const off = await page.evaluate(() => ({ path: location.pathname, offer: document.querySelector('.mot-lang-offer')?.textContent ?? '', cls: window.__cls }));
+  await page.screenshot({ path: `${OUT}/museum-lang-offer--phone.png` });
+  await page.reload({ waitUntil: 'networkidle2' }); await wait(1200);
+  const twice = await page.evaluate(() => !!document.querySelector('.mot-lang-offer'));
+  log('Vietnamese browser: one-time offer, no redirect, no shift', off.path === '/museum/' && /xem bằng tiếng việt\?/.test(off.offer) && !twice && off.cls < 0.02, `${off.offer}; again ${twice}; CLS ${off.cls.toFixed(4)}`);
+  await page.close();
+}
 try {
   for (const [dname, dev] of [['phone', PHONE], ['desktop', DESK]]) {
     const page = await browser.newPage();
@@ -117,7 +288,7 @@ try {
     // framing: every pin inside the map and clear of the title, controls, panel/sheet and cue
     const framing = () => page.evaluate(() => {
       const st = document.getElementById('map').getBoundingClientRect();
-      const covers = ['.mu-otitle', '.mu-ctl', '.mu-panel:not(.is-collapsed):not(.is-under)', '.mu-cue', '.mu-card']
+      const covers = ['.mu-otitle', '.mu-ctl', '.mu-base', '.mu-panel:not(.is-collapsed):not(.is-under)', '.mu-cue', '.mu-card']
         .map(s => [s, document.querySelector(s)?.getBoundingClientRect()]).filter(([, r]) => r && r.width && r.height);
       const hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
       return [...document.querySelectorAll('.mu-pin > span')].flatMap(e => {
@@ -293,6 +464,8 @@ try {
     }
     await page.close();
   }
+
+  await basemapAndVietnamese();
 
   // reduced motion: everything visible at once, no fade-in
   const page = await browser.newPage();

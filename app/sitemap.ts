@@ -4,6 +4,7 @@ import { BIO_SLUGS, HIDDEN_SLUGS } from '@/lib/events';
 import { getArtistSlugs, CONSOLIDATED_BIO_SLUGS } from '@/lib/artists';
 import { getAllStudios } from '@/lib/studios';
 import { getPlacements } from '@/lib/museum';
+import { localePath } from '@/lib/i18n/locale';
 
 export const dynamic = 'force-static';
 
@@ -21,7 +22,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const staticPages = [
     { url: `${BASE}`,                 priority: 1.0 },
-    { url: `${BASE}/museum`,          priority: 1.0 },
+    { url: `${BASE}/museum`,          priority: 1.0, alternates: { languages: { en: `${BASE}/museum/`, vi: `${BASE}/vi/museum/` } } },
     { url: `${BASE}/afarm`,           priority: 1.0 },
     { url: `${BASE}/afarm/studios`,   priority: 0.9 },
     { url: `${BASE}/afarm/track-record`, priority: 0.8 },
@@ -72,12 +73,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }));
 
-  const museumPages = placements.map(p => ({
-    url: `${BASE}/museum/${p.slug}`,
+  // +1 museum in both languages (2026-12-10): each page lists its other language as an
+  // hreflang alternate (lib/i18n/locale.ts)
+  const both = (path: string, priority: number, changeFrequency: 'monthly' | 'yearly') => (['en', 'vi'] as const).map(l => ({
+    url: `${BASE}${localePath(path, l)}`.replace(/\/$/, ''),
     lastModified: new Date(),
-    changeFrequency: 'yearly' as const,
-    priority: 0.7,
+    changeFrequency,
+    priority: l === 'en' ? priority : priority - 0.1,
+    alternates: { languages: { en: `${BASE}${localePath(path, 'en')}`, vi: `${BASE}${localePath(path, 'vi')}` } },
   }));
+  const museumPages = [
+    ...both('/museum/', 1.0, 'monthly').slice(1), // /museum itself is in staticPages
+    ...both('/museum/inquire/', 0.5, 'yearly'),
+    ...placements.flatMap(p => both(`/museum/${p.slug}/`, 0.7, 'yearly')),
+  ];
 
   return [...staticPages, ...afarmStudioPages, ...eventPages, ...artistPages, ...trashPages, ...museumPages];
 }

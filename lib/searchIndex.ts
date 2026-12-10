@@ -52,10 +52,10 @@ const INDEX_QUERY = `{
     title, artist, medium
   },
   "museum": *[_type == "museumLocation" && active == true && !(_id in path("drafts.**")) && defined(location.lat)]{
-    _id, title, artist, medium
+    _id, title, artist, medium, vnTitle, vnMedium
   },
   "sites": *[_type == "venue" && hq == true && defined(siteKey) && defined(location.lat) && !(_id in path("drafts.**"))]{
-    "key": siteKey, "name": coalesce(siteName, name), neighbourhood, "line": siteLine
+    "key": siteKey, "name": coalesce(siteName, name), neighbourhood, "line": siteLine, "vnLine": vnSiteLine
   },
   "press": *[_type == "pressItem" && active == true]{
     title, outlet, excerpt, tag
@@ -118,9 +118,9 @@ type RawIndex = {
   events?: { slug: string; title: string; vnTitle?: string; category: string; displayDate: string }[];
   studios?: { slug: string; name: string; studioName?: string; neighbourhood?: string }[];
   trash?: { title?: string; artist?: string; medium?: string }[];
-  museum?: { _id: string; title?: string; artist?: string; medium?: string }[];
+  museum?: { _id: string; title?: string; artist?: string; medium?: string; vnTitle?: string; vnMedium?: string }[];
   // MoT+++ sites (venue, hq == true): the address is never fetched
-  sites?: { key?: string; name?: string; neighbourhood?: string; line?: string }[];
+  sites?: { key?: string; name?: string; neighbourhood?: string; line?: string; vnLine?: string }[];
   press?: { title?: string; outlet?: string; excerpt?: string; tag?: string }[];
 };
 
@@ -193,7 +193,27 @@ function buildDocs(raw: RawIndex): SearchDoc[] {
       haystack: strip([m.title, m.artist, m.medium].filter(Boolean).join(" ")),
       rank: TIER.museum,
     });
+    // the same placement in Vietnamese (/vi/museum, 2026-12-10)
+    const tr = m.vnTitle && m.vnTitle !== m.title ? m.vnTitle : "";
+    docs.push({
+      type: "museum",
+      title: tr ? `${title} · ${tr}` : title,
+      badge: "+1 museum · tiếng việt",
+      href: `/vi/museum/${museumSlug(m._id, m.title, m.artist)}/`,
+      subtitle: m.artist || undefined,
+      haystack: strip([m.title, tr, m.artist, m.vnMedium, "tiếng việt vietnamese"].filter(Boolean).join(" ")),
+      rank: TIER.museum + 0.5,
+    });
   }
+  docs.push({
+    type: "museum",
+    title: "+1 museum by any other name · tiếng việt",
+    badge: "+1 museum · tiếng việt",
+    href: "/vi/museum/",
+    subtitle: "bảo tàng nghệ thuật đương đại không tường",
+    haystack: strip("+1 museum by any other name bảo tàng nghệ thuật đương đại tiếng việt vietnamese bản đồ"),
+    rank: TIER.museum + 0.5,
+  });
 
   // MoT+++ sites (+1 salon, +1 amanaki): /museum with that site's card open
   for (const t of raw.sites ?? []) {
@@ -206,6 +226,15 @@ function buildDocs(raw: RawIndex): SearchDoc[] {
       subtitle: [t.neighbourhood, "by appointment"].filter(Boolean).join(" · "),
       haystack: strip([t.name, t.neighbourhood, t.line, "MoT+++ site"].filter(Boolean).join(" ")),
       rank: TIER.museum,
+    });
+    docs.push({
+      type: "museum",
+      title: t.name,
+      badge: "địa điểm MoT+++",
+      href: `/vi/museum#${t.key}`,
+      subtitle: [t.neighbourhood, "theo lịch hẹn"].filter(Boolean).join(" · "),
+      haystack: strip([t.name, t.neighbourhood, t.vnLine, "địa điểm MoT+++ tiếng việt"].filter(Boolean).join(" ")),
+      rank: TIER.museum + 0.5,
     });
   }
 

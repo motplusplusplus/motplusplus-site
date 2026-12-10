@@ -73,11 +73,18 @@
 /* the static picture and the live map are siblings, never ancestors of each other: a CSS
    filter on any ancestor of .mapboxgl-canvas-container blanks the WebGL canvas (CLAUDE.md) */
 .mu-stage picture { position: absolute; inset: 0; display: block; }
-.mu-map-static { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) sepia(.14) brightness(1.03) contrast(.94); }
+.mu-map-static { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* the placeholder matches the live basemap: satellite (default) is made black and white in the
+   live style (raster-saturation -1, contrast -.12, brightness .06-.9), approximated here on the
+   <img> only; the street picture keeps the warm grey of the street map's canvas filter */
+.mu-map-static { filter: grayscale(1) contrast(.88) brightness(.9); }
+.mu-stage[data-base="street"] .mu-map-static { filter: grayscale(1) sepia(.14) brightness(1.03) contrast(.94); }
 .mu-map-live { position: absolute; inset: 0; opacity: 0; transition: opacity .3s ease; }
 .mu-map-live.is-ready { opacity: 1; }
-/* grayscale + a slight warm tint, on the canvas element only */
+/* street map: grayscale + a slight warm tint, on the canvas element only. Satellite is grayscale
+   in its style (components/MuseumMap.tsx), so its canvas has no filter at all. */
 .mu-map-live .mapboxgl-canvas { filter: grayscale(1) sepia(.14) brightness(1.03) contrast(.94); }
+.mu-map-live.is-sat .mapboxgl-canvas { filter: none; }
 .mu-stage.is-full { position: fixed; inset: 0; z-index: 1000; height: 100dvh; }
 .mu-stage:fullscreen { height: 100vh; }
 .mu-map-note { position: absolute; left: 50%; top: 40%; transform: translateX(-50%); z-index: 2; margin: 0; background: rgba(246, 243, 238, .94); padding: 8px 12px; }
@@ -88,6 +95,11 @@
   padding: 6px 10px; background: rgba(246, 243, 238, .9); font-family: var(--font-mono), monospace; font-size: 11px; line-height: 1.5; letter-spacing: .04em; color: var(--mot-quiet);
 }
 .mu-otitle h1 { display: inline; font: inherit; color: var(--mot-ink); margin: 0; }
+.mu-otitle .mot-lang a { min-height: 0; line-height: inherit; min-width: 18px; }
+/* a title's translation on /vi: "flowers · hoa", quiet beside the title as written */
+.mu-tr { color: var(--mot-quiet); font-weight: inherit; }
+.mu-titleline { min-width: 0; }
+.mu-crumbs { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
 @media (min-width: 769px) {
   /* clear of the panel's collapse tab (24px) */
   .mu-otitle { left: calc(var(--mu-panel-w) + 24px + 12px); transition: left .28s var(--mot-ease); }
@@ -179,6 +191,15 @@
 .mu-ctl button:hover, .mu-ctl button:focus-visible { color: var(--mot-ink); background: #fff; }
 .mu-ctl .mu-ctl-text { font-family: var(--font-mono), monospace; font-size: 10px; letter-spacing: .06em; }
 @media (max-width: 768px) { .mu-ctl button { width: 44px; height: 44px; } }
+/* satellite | map: beside the controls on desktop, under them on phones (the title is wide there) */
+.mu-base {
+  position: absolute; z-index: 3; top: 12px; right: calc(12px + 40px + 2px + 8px); display: flex; align-items: center; height: 32px; padding: 0 4px;
+  background: rgba(246, 243, 238, .94); border: 1px solid var(--mot-line); color: var(--mot-quiet); font-size: 11px; letter-spacing: .04em;
+}
+.mu-base button { height: 30px; min-width: 32px; padding: 0 6px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.mu-base button[aria-pressed="true"] { color: var(--mot-ink); text-decoration: underline; text-underline-offset: 3px; }
+.mu-base button:hover, .mu-base button:focus-visible { color: var(--mot-ink); }
+@media (max-width: 768px) { .mu-base { top: calc(12px + 4 * 44px + 3px + 8px); right: 12px; height: 40px; } .mu-base button { height: 38px; } }
 /* attribution: kept, tucked small, above the cue strip */
 .mu-stage .mapboxgl-ctrl-bottom-right { bottom: var(--mu-cue-h); }
 .mu-stage .mapboxgl-ctrl-bottom-left { bottom: var(--mu-cue-h); }
@@ -240,13 +261,15 @@
 /* hollow numbered pin (the map island builds these) */
 .mu-pin { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; background: none; border: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 .mu-pin > span {
-  width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--mot-ink); background: rgba(246, 243, 238, .9);
+  width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--mot-ink); background: rgba(246, 243, 238, .94);
+  /* a light halo: the pin holds on dark satellite imagery as on the pale street map */
+  box-shadow: 0 0 0 1.5px rgba(246, 243, 238, .9), 0 1px 6px rgba(0, 0, 0, .35);
   color: var(--mot-ink); font-family: var(--font-mono), monospace; font-size: 11px; line-height: 1; display: flex; align-items: center; justify-content: center;
   transition: background .16s ease, color .16s ease;
 }
 .mu-pin.is-hot > span, .mu-pin.is-near > span { background: var(--mot-ink); color: var(--mot-warm); }
 /* MoT+++ sites: solid ink with "+1"; the open one gets a ring */
-.mu-pin.is-site > span { width: 28px; height: 28px; background: var(--mot-ink); color: var(--mot-warm); font-size: 10px; letter-spacing: -.02em; }
+.mu-pin.is-site > span { width: 28px; height: 28px; background: var(--mot-ink); color: var(--mot-warm); font-size: 10px; letter-spacing: -.02em; box-shadow: 0 0 0 2px rgba(246, 243, 238, .95), 0 1px 6px rgba(0, 0, 0, .4); }
 .mu-pin.is-site.is-hot > span, .mu-pin.is-site.is-near > span { box-shadow: 0 0 0 3px var(--mot-warm), 0 0 0 4.5px var(--mot-ink); }
 .mu-pin.is-pulse > span { animation: mu-pulse .7s ease-out 3; }
 @keyframes mu-pulse {

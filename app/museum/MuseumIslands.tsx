@@ -16,12 +16,15 @@ import { THIN } from '@/components/cat/Pieces';
 import { openGallery, preloadGallery, type GalleryItem } from '@/components/media/gallery';
 import { prefersReducedMotion } from '@/lib/trashWork';
 import { HOT, SELECT, OPEN, PHONE_MQ, emit, on, type HotDetail, type SelectDetail, type OpenDetail } from '@/lib/museumEvents';
+import type { MuseumStrings, ViewerStrings } from '@/lib/i18n/museum';
+
+type PanelT = Pick<MuseumStrings['panel'], 'aria' | 'grabMore' | 'grabAll' | 'grabLower' | 'tabShow' | 'tabHide'>;
 
 const VIEW = 'mot:museum:view';
 type Snap = 'peek' | 'half' | 'full';
 const SNAPS: Snap[] = ['peek', 'half', 'full'];
 
-export function StagePanel({ status, legend, children }: { status: string; legend: ReactNode; children: ReactNode }) {
+export function StagePanel({ status, legend, children, t }: { status: string; legend: ReactNode; children: ReactNode; t: PanelT }) {
   const ref = useRef<HTMLElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const head = useRef<HTMLDivElement>(null);
@@ -145,12 +148,12 @@ export function StagePanel({ status, legend, children }: { status: string; legen
   // before the first measure the CSS height (--mu-peek) applies: the same number
   const style = phone && dims ? { height: `${dragH ?? heightOf(snap)}px` } : undefined;
   return (
-    <aside ref={ref} id="mu-panel" aria-label="MoT+++ sites and +1 museum placements"
+    <aside ref={ref} id="mu-panel" aria-label={t.aria}
       className={`mu-panel is-${snap}${dragH != null ? ' is-dragging' : ''}${collapsed ? ' is-collapsed' : ''}${under ? ' is-under' : ''}`}
       style={style} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
       <div ref={head} className="mu-panel-head">
         <button type="button" className="mu-grab" onClick={cycle} aria-controls="mu-panel-body"
-          aria-label={snap === 'peek' ? 'show more of the list' : snap === 'half' ? 'show the whole list' : 'lower the list'}>
+          aria-label={snap === 'peek' ? t.grabMore : snap === 'half' ? t.grabAll : t.grabLower}>
           <span aria-hidden="true" />
         </button>
         <p className="mu-pstatus c-mono">{status}</p>
@@ -158,39 +161,39 @@ export function StagePanel({ status, legend, children }: { status: string; legen
       </div>
       <div ref={body} id="mu-panel-body" className="mu-panel-body">{children}</div>
       <button type="button" className="mu-tab c-mono" onClick={toggleCollapsed} aria-expanded={!collapsed} aria-controls="mu-panel-body"
-        aria-label={collapsed ? 'show the list' : 'hide the list'}>
+        aria-label={collapsed ? t.tabShow : t.tabHide}>
         <span aria-hidden="true">{collapsed ? '›' : '‹'}</span>
       </button>
     </aside>
   );
 }
 
-export function PhotoButton({ items, index = 0, title, ratio, children }: { items: GalleryItem[]; index?: number; title: string; ratio: string; children: ReactNode }) {
+export function PhotoButton({ items, index = 0, title, ratio, children, aria, ui }: { items: GalleryItem[]; index?: number; title: string; ratio: string; children: ReactNode; aria: string; ui?: ViewerStrings }) {
   const ref = useRef<HTMLButtonElement>(null);
   return (
     <button ref={ref} type="button" className="mu-media" style={{ aspectRatio: ratio }} onPointerEnter={preloadGallery}
-      aria-label={`view ${items.length} photo${items.length === 1 ? '' : 's'} of ${title}`}
-      onClick={() => openGallery({ items, index, title, thumbFor: k => (k === index ? ref.current : null) })}>
+      aria-label={aria}
+      onClick={() => openGallery({ items, index, title, ui, thumbFor: k => (k === index ? ref.current : null) })}>
       {children}
     </button>
   );
 }
 
 /** the archive's "map" button: back up to the map, which flies to the placement */
-export function PinButton({ slug, no }: { slug: string; no: number }) {
+export function PinButton({ slug, no, label, text }: { slug: string; no: number; label: string; text: string }) {
   return (
-    <button type="button" className="mu-pinbtn c-mono" aria-label={`show no. ${no} on the map`}
+    <button type="button" className="mu-pinbtn c-mono" aria-label={label}
       onClick={() => {
         const reduced = prefersReducedMotion();
         document.getElementById('map')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
         setTimeout(() => emit<SelectDetail>(SELECT, { key: slug, from: 'archive' }), reduced ? 0 : 500);
       }}>
-      <span className="mu-dot" aria-hidden="true">{no}</span>map
+      <span className="mu-dot" aria-hidden="true">{no}</span>{text}
     </button>
   );
 }
 
-export function MuseumControls() {
+export function MuseumControls({ t }: { t: Pick<MuseumStrings['archive'], 'asList' | 'asGrid' | 'listView' | 'gridView'> }) {
   const [view, setView] = useState<'grid' | 'list'>('grid');
   useEffect(() => {
     const list = document.getElementById('mu-list');
@@ -225,7 +228,7 @@ export function MuseumControls() {
   };
   return (
     <button type="button" className="mot-icon-btn" onClick={toggle} aria-pressed={view === 'list'}
-      aria-label={view === 'grid' ? 'show as a list' : 'show as a grid'} data-label={view === 'grid' ? 'list view' : 'grid view'}>
+      aria-label={view === 'grid' ? t.asList : t.asGrid} data-label={view === 'grid' ? t.listView : t.gridView}>
       {view === 'grid' ? THIN.list : THIN.grid}
     </button>
   );

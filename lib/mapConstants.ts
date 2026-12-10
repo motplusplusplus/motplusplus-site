@@ -9,6 +9,15 @@
 export const HCMC_CENTER: [number, number] = [106.700903, 10.776901];
 export const MAP_DEFAULT_ZOOM = 12.5;
 
+/** /museum's basemap (2026-12-10): satellite (black and white) by default, or the warm street
+ *  map. The choice is kept in localStorage under this key; the page's inline script reads it
+ *  before the static picture loads, the map island when it starts. */
+export const BASEMAP_KEY = 'mot:museum:basemap';
+export type Basemap = 'satellite' | 'street';
+/** the Static Images style for each basemap. Satellite has no labels here: the grayscale and
+ *  tone are a CSS filter on the <img> (never on the map), matched to the live raster paint. */
+export const STATIC_STYLE: Record<Basemap, string> = { satellite: 'mapbox/satellite-v9', street: 'mapbox/light-v11' };
+
 // Mapbox Static Images API — renders a server-side PNG snapshot of the map for use as an
 // instant placeholder while the ~1.7MB mapbox-gl JS bundle downloads and initializes.
 export function getStaticMapUrl(token: string, width = 1280, height = 800): string {
@@ -28,6 +37,7 @@ export function getPinsStaticUrl(
   sites: { lat: number; lng: number }[] = [],
   /** "auto" framing padding, CSS order: "top,right,bottom,left" or one number */
   padding: string | number = 60,
+  style: string = STATIC_STYLE.street,
 ): string {
   if (!token || !pins.length) return '';
   const overlay = [
@@ -36,5 +46,5 @@ export function getPinsStaticUrl(
   ].join(',');
   const view = zoom != null && pins.length === 1 && !sites.length ? `${pins[0].lng.toFixed(5)},${pins[0].lat.toFixed(5)},${zoom},0` : 'auto';
   const pad = view === 'auto' ? `&padding=${encodeURIComponent(String(padding))}` : '';
-  return `https://api.mapbox.com/styles/v1/mapbox/light-v11/static/${overlay}/${view}/${width}x${height}@2x?access_token=${token}${pad}`;
+  return `https://api.mapbox.com/styles/v1/${style}/static/${overlay}/${view}/${width}x${height}@2x?access_token=${token}${pad}`;
 }

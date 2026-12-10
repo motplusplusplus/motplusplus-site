@@ -4,6 +4,7 @@ import { useStored } from '@/lib/useStore';
 import Prose from '@/components/ui/Prose';
 import type { Para } from '@/lib/prose';
 import { openGallery, preloadGallery, viewIndexFromHash, type GalleryItem } from '@/components/media/gallery';
+import type { ViewerStrings } from '@/lib/i18n/museum';
 
 const LANG = 'mot:events:lang';
 
@@ -36,18 +37,18 @@ export function EventText({ en, vn, titleEn, titleVn }: { en: Para[]; vn: Para[]
 }
 
 /** E8: the large cover; tap opens the full gallery. A shared #view-N opens it on load. */
-export function Hero({ items, title, children }: { items: GalleryItem[]; title: string; children: ReactNode }) {
+export function Hero({ items, title, children, aria, ui }: { items: GalleryItem[]; title: string; children: ReactNode; aria?: string; ui?: ViewerStrings }) {
   const ref = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const i = viewIndexFromHash();
     if (i !== null && i < items.length) {
       history.replaceState(history.state, '', location.pathname + location.search);
-      openGallery({ items, index: i, title, thumbFor: k => (k === 0 ? ref.current : null) });
+      openGallery({ items, index: i, title, ui, thumbFor: k => (k === 0 ? ref.current : null) });
     }
-  }, [items, title]);
+  }, [items, title, ui]);
   return (
-    <button ref={ref} type="button" className="c-ev-hero" onPointerEnter={preloadGallery} aria-label={`view ${items.length} image${items.length === 1 ? '' : 's'} of ${title}`}
-      onClick={() => openGallery({ items, index: 0, title, thumbFor: k => (k === 0 ? ref.current : null) })}>
+    <button ref={ref} type="button" className="c-ev-hero" onPointerEnter={preloadGallery} aria-label={aria ?? `view ${items.length} image${items.length === 1 ? '' : 's'} of ${title}`}
+      onClick={() => openGallery({ items, index: 0, title, ui, thumbFor: k => (k === 0 ? ref.current : null) })}>
       {children}
     </button>
   );
