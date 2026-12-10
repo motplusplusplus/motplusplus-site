@@ -31,6 +31,7 @@ const API_VERSION = "2026-03-20";
 //    scope -- importing from it would pull the whole SDK into this client
 //    bundle). Keep the two in sync if that rule ever changes.
 //  - museumLocation: active == true
+//  - venue: hq == true (MoT+++ sites; name, neighbourhood, one line, never the address)
 //  - pressItem: active == true (news/press; badged "News", linked to /press)
 const INDEX_QUERY = `{
   "profiles": *[_type == "artist" && active == true && defined(slug.current)]{
@@ -52,6 +53,9 @@ const INDEX_QUERY = `{
   },
   "museum": *[_type == "museumLocation" && active == true && !(_id in path("drafts.**")) && defined(location.lat)]{
     _id, title, artist, medium
+  },
+  "sites": *[_type == "venue" && hq == true && defined(siteKey) && defined(location.lat) && !(_id in path("drafts.**"))]{
+    "key": siteKey, "name": coalesce(siteName, name), neighbourhood, "line": siteLine
   },
   "press": *[_type == "pressItem" && active == true]{
     title, outlet, excerpt, tag
@@ -115,6 +119,8 @@ type RawIndex = {
   studios?: { slug: string; name: string; studioName?: string; neighbourhood?: string }[];
   trash?: { title?: string; artist?: string; medium?: string }[];
   museum?: { _id: string; title?: string; artist?: string; medium?: string }[];
+  // MoT+++ sites (venue, hq == true): the address is never fetched
+  sites?: { key?: string; name?: string; neighbourhood?: string; line?: string }[];
   press?: { title?: string; outlet?: string; excerpt?: string; tag?: string }[];
 };
 
@@ -185,6 +191,20 @@ function buildDocs(raw: RawIndex): SearchDoc[] {
       href: `/museum/${museumSlug(m._id, m.title, m.artist)}/`, // same rule as the built pages (lib/museumSlug.ts)
       subtitle: m.artist || undefined,
       haystack: strip([m.title, m.artist, m.medium].filter(Boolean).join(" ")),
+      rank: TIER.museum,
+    });
+  }
+
+  // MoT+++ sites (+1 salon, +1 amanaki): /museum with that site's card open
+  for (const t of raw.sites ?? []) {
+    if (!t.key || !t.name || !/^[a-z0-9-]+$/.test(t.key)) continue;
+    docs.push({
+      type: "museum",
+      title: t.name,
+      badge: "MoT+++ site",
+      href: `/museum#${t.key}`,
+      subtitle: [t.neighbourhood, "by appointment"].filter(Boolean).join(" · "),
+      haystack: strip([t.name, t.neighbourhood, t.line, "MoT+++ site"].filter(Boolean).join(" ")),
       rank: TIER.museum,
     });
   }

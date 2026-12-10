@@ -4,6 +4,21 @@ Claude Code should read this file at the start of every session and flag any ope
 
 ## Open
 
+### [ISSUE-018] The salon's room and floor are public on event pages
+**Reported:** 2026-12-10
+**Priority:** medium
+**Status:** open — needs the owner's decision
+
+The `venue-1-salon-la-astoria` record's `address` field reads "room 02.08, 2nd floor, La Astoria 2,
+383 Nguyễn Duy Trinh, …". The dataset is public, and event pages render a venue's address
+(`app/events/[slug]/page.tsx`: the address line and the JSON-LD `streetAddress`), so the five
+events held at the salon show the unit today. The owner's rule for the /museum map (2026-12-10)
+is "the building and neighbourhood only, never the room or floor"; the map and search follow it
+(they never fetch `address`). Not changed here because it alters event pages too.
+Fix if wanted: set the address to "La Astoria 2, 383 Nguyễn Duy Trinh, Bình Trưng Tây, district 2",
+keep the unit in `internalNotes` (private by convention, but still in the public dataset: better
+outside Sanity), publish, and the content auto-deploy updates the event pages.
+
 ### [ISSUE-001] Alec Schachner profile corrections
 **Reported:** 2026-06-12
 **Updated:** 2026-06-13

@@ -1,9 +1,11 @@
-/** /museum (2026-12-10, stage 2 of the +1 museum overhaul). An archive of the real
- *  placements, server-rendered from Sanity at build time (lib/museum.ts):
- *  header and status line, the numbered sequence (newest first; grid or list), the
- *  map band (static picture of the pins, the live map fades in over it), the concept
- *  and manifesto, and "host the next one". Client code: MuseumIslands (toggle, viewer,
- *  list <-> pin) and the map island (components/MuseumMap.tsx).
+/** /museum (2026-12-10). The map is the page: it fills the first screen (static picture
+ *  of the pins at the exact size, the live map fades in over it), with the title in a
+ *  corner and the list beside it (desktop side panel) or under it (phone bottom sheet):
+ *  the MoT+++ sites first, then the placements. Below, scrolling past the map: the
+ *  numbered placements in full (grid or list), the concept, the manifesto and "host the
+ *  next one". Data: lib/museum.ts (placements, sites), fetched at build time.
+ *  Client code: MuseumIslands (panel/sheet, archive) and the map island
+ *  (components/MuseumMap.tsx), talking through lib/museumEvents.ts.
  *  The demo layer that used to live here is kept on branch archive/museum-demo-2026-12-06. */
 
 import { preconnect } from 'react-dom';
@@ -13,13 +15,13 @@ import Collapsible from '@/components/Collapsible';
 import WarmPage from '@/components/work/WarmPage';
 import { CImg, TypeCard } from '@/components/cat/Pieces';
 import MuseumMapWrapper from '@/components/MuseumMapWrapper';
-import type { MapPin } from '@/components/MuseumMap';
+import type { MapPin, MapSite } from '@/components/MuseumMap';
 import { ogImage } from '@/lib/og';
 import { CONTACTS } from '@/lib/contacts';
 import { getPinsStaticUrl } from '@/lib/mapConstants';
 import { toGalleryItems } from '@/lib/galleryItems';
-import { getPlacements, photosOf, coverOf, isPlaceholder, type Placement } from '@/lib/museum';
-import { MuseumControls, PhotoButton, PinButton } from './MuseumIslands';
+import { getPlacements, getSites, photosOf, coverOf, isPlaceholder, type Placement, type Site } from '@/lib/museum';
+import { MuseumControls, PhotoButton, PinButton, StagePanel } from './MuseumIslands';
 import './museum.css';
 
 const DESC = 'An art museum without walls in Ho Chi Minh City. Since 2017, MoT+++ has placed one work at a time in a host’s space: a café window, a flower shop, a street, a broken elevator. The archive of every placement, with photographs and a map.';
@@ -53,7 +55,7 @@ function Item({ p, priority }: { p: Placement; priority: boolean }) {
   const index = cover ? Math.max(0, photos.findIndex(x => x.url === cover.url)) : 0;
   const img = cover ? <CImg img={cover} sizes="(min-width: 1280px) 600px, (min-width: 900px) 46vw, 92vw" widths={[480, 640, 960, 1280]} alt={cover.alt || `${p.title}, ${p.artistLine}`} priority={priority} minFill={480} /> : null;
   return (
-    <li className="mu-item" id={`p-${p.slug}`} data-slug={p.slug}>
+    <li className="mu-item" id={`p-${p.slug}`} data-key={p.slug}>
       {!cover
         ? <span className="mu-media is-static is-type"><TypeCard name={p.title} facts={[`no. ${p.no}`, p.artistLine, p.dates].filter(Boolean).join(' · ')} big /></span>
         : isPlaceholder(cover) || !photos.length
@@ -71,9 +73,65 @@ function Item({ p, priority }: { p: Placement; priority: boolean }) {
   );
 }
 
+const sanityThumb = (url: string, px: number) =>
+  url.startsWith('https://cdn.sanity.io/') ? `${url}?w=${px}&h=${px}&fit=crop&q=70&auto=format` : url;
+
+// The sheet's rest height on phones = its head, the sites, the placements heading and the
+// first placement. Row heights are fixed in museum.css (keep the numbers in step), so the
+// sheet starts at its exact size, before any script runs.
+const ROW = { head: 64, group: 28, site: 48, placement: 60 } as const;
+const peekOf = (sites: number) => ROW.head + (sites ? ROW.group + sites * ROW.site : 0) + ROW.group + ROW.placement;
+
+function PanelRows({ placements, sites }: { placements: Placement[]; sites: Site[] }) {
+  return (
+    <>
+      {sites.length > 0 && (
+        <>
+          <h2 className="mu-pgroup c-mono">MoT+++ sites</h2>
+          <ul className="mu-prows">
+            {sites.map(s => (
+              <li key={s._id}>
+                <button type="button" className="mu-prow is-site" data-key={s.key} aria-label={`${s.name}, ${s.neighbourhood}, by appointment: show on the map`}>
+                  <span className="mu-pkey is-site" aria-hidden="true">+1</span>
+                  <span className="mu-ptext">
+                    <span className="mu-pname">{s.name}</span>
+                    <span className="mu-pmeta c-mono">{[s.neighbourhood, s.byAppointment ? 'by appointment' : ''].filter(Boolean).join(' · ')}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <h2 className="mu-pgroup c-mono">placements · {placements.length}</h2>
+      <ol className="mu-prows" reversed>
+        {placements.map((p, i) => {
+          const cover = coverOf(p);
+          return (
+            <li key={p._id}>
+              <button type="button" className="mu-prow" data-key={p.slug} aria-label={`no. ${p.no}, ${p.title}, ${p.artistLine}, ${p.dates}: show on the map`}>
+                <span className="mu-pkey" aria-hidden="true">{p.no}</span>
+                <span className="mu-pthumb" aria-hidden="true">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {cover && <img src={sanityThumb(cover.url, 96)} alt="" width={44} height={44} loading={i < 2 ? 'eager' : 'lazy'} decoding="async" />}
+                </span>
+                <span className="mu-ptext">
+                  <span className="mu-pname">{p.title}</span>
+                  <span className="mu-pmeta c-mono">{[p.artistLine, p.dates].filter(Boolean).join(' · ')}</span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      <a className="mu-pmore c-mono" href="#archive">the full archive, concept and manifesto ↓</a>
+    </>
+  );
+}
+
 export default async function MuseumPage() {
   preconnect('https://api.mapbox.com', { crossOrigin: 'anonymous' });
-  const placements = await getPlacements();
+  const [placements, sites] = await Promise.all([getPlacements(), getSites()]);
   const n = placements.length;
   const since = n ? Math.min(...placements.map(p => +(p.start ?? '9999').slice(0, 4))) : null;
   const onView = placements.filter(p => p.onView).length;
@@ -84,21 +142,52 @@ export default async function MuseumPage() {
   const pins: MapPin[] = placements.map(p => {
     const cover = coverOf(p);
     return {
-      slug: p.slug, no: p.no, title: p.title, artistLine: p.artistLine, dates: p.dates, lat: p.lat, lng: p.lng,
+      kind: 'placement', key: p.slug, no: p.no, title: p.title, artistLine: p.artistLine, dates: p.dates, lat: p.lat, lng: p.lng,
       thumb: cover ? { url: cover.url, w: cover.w, h: cover.h } : null,
       items: toGalleryItems(photosOf(p)).map(i => ({ ...i })),
     };
   });
+  const sitePins: MapSite[] = sites.map(s => ({
+    kind: 'site', key: s.key, name: s.name, neighbourhood: s.neighbourhood, byAppointment: s.byAppointment, line: s.line,
+    lat: s.lat, lng: s.lng, visitHref: s.visitHref,
+    thumb: s.photo ? { url: s.photo.url, w: s.photo.w, h: s.photo.h } : null,
+    items: s.photo ? toGalleryItems([s.photo]).map(i => ({ ...i })) : [],
+  }));
   const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN ?? '';
-  const staticMap = getPinsStaticUrl(token, placements, 1280, 640);
+  // the placeholder picture, framed roughly as the live map will be (padding: top,right,bottom,left)
+  const peek = peekOf(sites.length);
+  const staticDesk = getPinsStaticUrl(token, placements, 1280, 760, undefined, sites, '70,80,70,390');
+  const staticPhone = getPinsStaticUrl(token, placements, 400, 700, undefined, sites, `70,70,${peek + 60},30`);
+  const legend = (
+    <>
+      {sites.length > 0 && <><span className="mu-key is-site" aria-hidden="true" />MoT+++ sites, by appointment · </>}
+      <span className="mu-key" aria-hidden="true" />past placements
+    </>
+  );
 
   return (
     <>
       <WarmPage />
-      <div className="c-wrap">
+      <section id="map" className="mu-stage" aria-labelledby="mu-h1" style={{ ['--mu-peek' as string]: `${peek}px` }}>
+        {staticDesk && (
+          <picture>
+            <source media="(max-width: 768px)" srcSet={staticPhone} />
+            <img className="mu-map-static" src={staticDesk} alt="" aria-hidden="true" decoding="async" fetchPriority="high" />
+          </picture>
+        )}
+        {(n > 0 || sites.length > 0) && <MuseumMapWrapper pins={pins} sites={sitePins} />}
+        <div className="mu-otitle">
+          <h1 id="mu-h1">+1 museum by any other name</h1>
+          <span className="mu-otitle-sub"> · mot | mót | hoard</span>
+        </div>
+        <StagePanel status={status.join(' · ')} legend={legend}>
+          <PanelRows placements={placements} sites={sites} />
+        </StagePanel>
+        <a className="mu-cue c-mono" href="#archive">scroll for the archive <span aria-hidden="true">↓</span></a>
+      </section>
+
+      <div className="c-wrap" id="archive">
         <header className="mu-head">
-          <h1 className="mu-h1">+1 museum by any other name</h1>
-          <p className="mu-sub c-mono c-quiet">mot | mót | hoard</p>
           <p className="mu-concept">hosting one work, in one place anywhere in the world.</p>
           <p className="mu-status c-mono">{status.join(' · ')} · <a href="#host">host the next one</a></p>
         </header>
@@ -114,17 +203,6 @@ export default async function MuseumPage() {
             </ol>
             <script dangerouslySetInnerHTML={{ __html: VIEW_SCRIPT }} />
           </section>
-        )}
-
-        {n > 0 && (
-          <>
-            <section id="map" className="mu-map" aria-label="map of the placements">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {staticMap && <img className="mu-map-static" src={staticMap} alt="" aria-hidden="true" loading="lazy" decoding="async" />}
-              <MuseumMapWrapper pins={pins} />
-            </section>
-            <p className="mu-legend c-mono"><span className="mu-dot" aria-hidden="true" />past placement, numbered in order since 2017</p>
-          </>
         )}
 
         {/* concept + manifesto, server-rendered: the page's substance is in the first HTML */}

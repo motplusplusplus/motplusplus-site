@@ -952,14 +952,47 @@ names, titles and dates were a deliberate authorial choice).
 
 | What | Where |
 |---|---|
-| Build-time fetch, numbering, dates, lender, same-site, exclusion guard | `lib/museum.ts` |
+| Build-time fetch: placements (numbering, dates, lender, same-site, exclusion guard) and MoT+++ sites (`getSites`) | `lib/museum.ts` |
 | Slug rule (shared with the browser search index) | `lib/museumSlug.ts` |
-| `/museum`: header + status line, the numbered sequence (grid/list), map band, concept + manifesto, "host the next one" | `app/museum/page.tsx`, `app/museum/museum.css` |
-| Client code for the list: view toggle, photo opens the viewer, list ↔ pin highlight, "map" button | `app/museum/MuseumIslands.tsx` |
-| The map island (pins, card, controls, two-finger gestures); loaded near the viewport | `components/MuseumMap.tsx`, `components/MuseumMapWrapper.tsx` |
+| Events between the islands (hover, select, open; the phone breakpoint) | `lib/museumEvents.ts` |
+| `/museum`: the stage (map, title overlay, panel/sheet rows, archive cue), then the archive (grid/list), concept + manifesto, "host the next one" | `app/museum/page.tsx`, `app/museum/museum.css` |
+| Side panel / bottom sheet, the archive's client code | `app/museum/MuseumIslands.tsx` (`StagePanel`, `PhotoButton`, `PinButton`, `MuseumControls`) |
+| The map island (pins, cards, camera, controls, gestures, `#key` links) | `components/MuseumMap.tsx`, `components/MuseumMapWrapper.tsx` |
 | `/museum/[slug]`: one placement | `app/museum/[slug]/page.tsx` |
-| Static Mapbox pictures (band placeholder, small map on placement pages) | `getPinsStaticUrl` in `lib/mapConstants.ts` |
-| Device checks (390 px touch + 1440 px; viewer, pins, sheet, CLS, reduced motion) | `tests/devices/museum.mjs` |
+| Static Mapbox pictures (stage placeholder, small map on placement pages) | `getPinsStaticUrl` in `lib/mapConstants.ts` |
+| Device checks (390 px touch + 1440 px: framing, sheet, panel, fly-to, viewer, HQ cards, CLS) | `tests/devices/museum.mjs` |
+
+### Layout (2026-12-10)
+
+- The map is the first screen: full width, full height minus the site header
+  (`100dvh - 104px` phones, `100vh - 60px` desktop). Title as a small overlay top-left,
+  controls top-right, a "scroll for the archive ↓" strip along the bottom.
+- Desktop: a 360 px side panel (status, legend, "MoT+++ sites", placements), scrollable on
+  its own, collapsible with the tab on its edge. Hover a row = its pin lights; click = the map
+  flies there and opens the card; a pin click marks and scrolls its row.
+- Phones: the same list as a bottom sheet resting at `--mu-peek` (head + sites + first
+  placement; row heights are fixed in museum.css and mirrored in `ROW` in page.tsx, so the
+  sheet starts at its exact size). Drag or tap the handle: peek, half, full. A pin or row
+  opens the card as its own sheet over the list; swipe it down to return to the map.
+- One finger moves the map on phones (it is the whole screen); the page scrolls through the
+  sheet and the cue strip. Desktop keeps the wheel for the page (ctrl/⌘ + wheel zooms).
+- Every camera move passes the padding of what covers the map (title, controls, panel or
+  sheet, cue, an open card), so no pin starts or lands under them.
+
+### MoT+++ sites (+1 salon, +1 amanaki)
+
+- `venue` records with `hq == true` and the Studio's "MoT+++ site" fields (name on the map,
+  link key, pin, neighbourhood, by appointment, one line, optional photo, which inbox
+  "book a visit" mails, order). Solid "+1" pins; their own group above the placements; their
+  own card (no photo box when there is no photo). Not placements: not numbered, not counted.
+- **The venue `address` is never fetched** for the map or search. The salon is in a residential
+  building: its pin is the building (La Astoria complex), its card names the neighbourhood only.
+  The venue's `address` field still holds the unit for event pages; see ISSUES.md if that changes.
+- "book a visit" is a `mailto:` to the intent-named alias in `lib/contacts.ts` (the record holds
+  only the key, e.g. `sales`): no addresses in Sanity.
+- `/museum#<key>` (e.g. `#salon`) opens that card, on arrival or when the hash changes on the
+  page (header search uses `router.push`, which fires no `hashchange`: the island also watches
+  link clicks, `popstate` and the Navigation API). Search indexes the sites with that link.
 
 ### Rules
 
@@ -980,6 +1013,7 @@ names, titles and dates were a deliberate authorial choice).
 - **Photos:** the main image, then `images[]`. A photo under 1200 px is never a hero (it goes
   in the grid at its real size). The matchbox's main image is a drawn placeholder (caption
   starts "placeholder"): shown, never offered in the viewer as a photograph.
+- **Keys:** a map key is a placement slug or a site key; a clash fails the build.
 - **Badge:** "+1 museum" on profiles = referenced by a public placement
   (`getMuseumArtistSlugs` → `computeBadges({ hasMuseumPlacement })`). `PLUS1_MUSEUM_SLUGS` is gone.
 - **Search:** museum results link to `/museum/<slug>/` (same `museumSlug` rule).

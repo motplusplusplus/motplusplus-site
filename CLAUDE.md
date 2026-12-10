@@ -225,6 +225,10 @@ chunks missing).
   `archive/museum-demo-2026-12-06` (do not delete it). Read ARCHITECTURE.md §12 first.
 - A record shows only when `active == true`; hostEmail / contact / access / internalNotes are
   never fetched. Device checks: `cd tests/devices && node museum.mjs --base=<url>`.
+- The map is the first screen (side panel on desktop, bottom sheet on phones). MoT+++ sites
+  (+1 salon, +1 amanaki) are `venue` docs with `hq == true`; the venue `address` is never
+  fetched for them (the salon is a residential building: building pin, neighbourhood only).
+  `/museum#salon` opens a site's card.
 
 ## Key data files
 - `events-data.json` — **LEGACY ARCHIVE** (339 events). All public events now

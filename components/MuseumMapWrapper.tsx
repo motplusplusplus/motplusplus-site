@@ -1,22 +1,23 @@
 'use client';
 
-/** Loads the map island (components/MuseumMap.tsx, ~1.7 MB with mapbox-gl) only when
- *  the map band comes within a screen of the viewport. Until then, and while it loads,
- *  the server-rendered static picture of the same pins stays in place (app/museum/page.tsx),
- *  so nothing shifts when the live map fades in over it. */
+/** Loads the map island (components/MuseumMap.tsx, ~1.7 MB with mapbox-gl). The map is
+ *  /museum's first screen, so it starts at once; the observer stays for any page that
+ *  puts the stage lower down. Until it is ready, the server-rendered static picture of
+ *  the same pins fills the stage at its exact size (app/museum/page.tsx), so nothing
+ *  shifts when the live map fades in over it. */
 
 import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState } from 'react';
-import type { MapPin } from './MuseumMap';
+import type { MapPin, MapSite } from './MuseumMap';
 
 const MuseumMap = dynamic(() => import('./MuseumMap'), { ssr: false, loading: () => null });
 
-export default function MuseumMapWrapper({ pins }: { pins: MapPin[] }) {
+export default function MuseumMapWrapper({ pins, sites }: { pins: MapPin[]; sites: MapSite[] }) {
   const anchor = useRef<HTMLSpanElement>(null);
   const [go, setGo] = useState(false);
   useEffect(() => {
-    const el = anchor.current?.closest('.mu-map');
-    // the static picture is refused off the token's allowed URLs: show the plain band instead
+    const el = anchor.current?.closest('.mu-stage');
+    // the static picture is refused off the token's allowed URLs: show the plain ground instead
     const pic = el?.querySelector<HTMLImageElement>('.mu-map-static');
     const hide = () => { if (pic) pic.style.visibility = 'hidden'; };
     if (pic) { if (pic.complete && !pic.naturalWidth) hide(); else pic.addEventListener('error', hide, { once: true }); }
@@ -25,5 +26,5 @@ export default function MuseumMapWrapper({ pins }: { pins: MapPin[] }) {
     io.observe(el);
     return () => io.disconnect();
   }, []);
-  return <><span ref={anchor} hidden />{go && <MuseumMap pins={pins} />}</>;
+  return <><span ref={anchor} hidden />{go && <MuseumMap pins={pins} sites={sites} />}</>;
 }

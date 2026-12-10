@@ -3,9 +3,7 @@
    shared viewer). Prefix: mu-. Motion: mot-rise as on /trash, hover lift, both off
    under reduced motion. */
 
-.mu-head { padding: 40px 0 8px; }
-.mu-h1 { font-size: clamp(28px, 4vw, 46px); font-weight: 300; line-height: 1.1; letter-spacing: -0.02em; margin: 0 0 14px; color: var(--mot-ink); }
-.mu-sub { margin: 0; line-height: 1.8; }
+.mu-head { padding: 48px 0 8px; }
 .mu-concept { margin: 4px 0 0; font-size: 15px; line-height: 1.6; color: #44403a; max-width: 560px; }
 .mu-status { margin: 14px 0 0; color: var(--mot-ink); }
 .mu-status a { color: inherit; text-decoration: underline; text-decoration-color: var(--mot-line); text-underline-offset: 3px; }
@@ -62,22 +60,117 @@
 .mu-anim .mu-item:not(.is-in) { opacity: 0; }
 .mu-anim .mu-item.is-in { animation: mot-rise .28s var(--mot-ease) both; }
 
-/* ── map band ──────────────────────────────────────────────────────────── */
-.mu-map { position: relative; margin: 56px -16px 0; height: 45vh; min-height: 300px; overflow: hidden; background: var(--mot-fill); border-top: 1px solid var(--mot-line); border-bottom: 1px solid var(--mot-line); scroll-margin-top: 80px; }
-@media (min-width: 760px) { .mu-map { margin: 64px -32px 0; height: 50vh; min-height: 360px; } }
-/* the static picture is a sibling of the live map, never its ancestor: a CSS filter on
-   any ancestor of .mapboxgl-canvas-container blanks the WebGL canvas (CLAUDE.md) */
-.mu-map-static { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1); }
+/* ── the stage: the map is the first screen ──────────────────────────────
+   Full width, full height minus the site header (60px desktop, 104px phones with the
+   nav row: components/Header.tsx). Over it: the title (a corner), the controls (top
+   right), the list (side panel / bottom sheet) and the archive cue (bottom strip). */
+.mu-stage {
+  --mu-cue-h: 40px; --mu-panel-w: 360px;
+  position: relative; height: calc(100vh - 60px); height: calc(100dvh - 60px); min-height: 480px;
+  overflow: hidden; background: #ece7df; scroll-margin-top: 60px;
+}
+@media (max-width: 768px) { .mu-stage { height: calc(100vh - 104px); height: calc(100dvh - 104px); min-height: 460px; scroll-margin-top: 104px; } }
+/* the static picture and the live map are siblings, never ancestors of each other: a CSS
+   filter on any ancestor of .mapboxgl-canvas-container blanks the WebGL canvas (CLAUDE.md) */
+.mu-stage picture { position: absolute; inset: 0; display: block; }
+.mu-map-static { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) sepia(.14) brightness(1.03) contrast(.94); }
 .mu-map-live { position: absolute; inset: 0; opacity: 0; transition: opacity .3s ease; }
 .mu-map-live.is-ready { opacity: 1; }
 /* grayscale + a slight warm tint, on the canvas element only */
 .mu-map-live .mapboxgl-canvas { filter: grayscale(1) sepia(.14) brightness(1.03) contrast(.94); }
-.mu-map.is-full { position: fixed; inset: 0; z-index: 1000; margin: 0; height: 100dvh; border: 0; }
-.mu-map:fullscreen { margin: 0; height: 100vh; }
-/* the legend sits under the band: nothing covers the map */
-.mu-legend { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; color: var(--mot-quiet); }
-.mu-legend .mu-dot { width: 14px; height: 14px; border-radius: 50%; border: 1.3px solid var(--mot-ink); display: inline-block; }
-.mu-map-note { position: absolute; left: 12px; bottom: 12px; margin: 0; background: rgba(246, 243, 238, .92); padding: 6px 10px; }
+.mu-stage.is-full { position: fixed; inset: 0; z-index: 1000; height: 100dvh; }
+.mu-stage:fullscreen { height: 100vh; }
+.mu-map-note { position: absolute; left: 50%; top: 40%; transform: translateX(-50%); z-index: 2; margin: 0; background: rgba(246, 243, 238, .94); padding: 8px 12px; }
+
+/* the title, small and quiet, in a corner */
+.mu-otitle {
+  position: absolute; z-index: 3; top: 12px; left: 12px; max-width: calc(100% - 92px);
+  padding: 6px 10px; background: rgba(246, 243, 238, .9); font-family: var(--font-mono), monospace; font-size: 11px; line-height: 1.5; letter-spacing: .04em; color: var(--mot-quiet);
+}
+.mu-otitle h1 { display: inline; font: inherit; color: var(--mot-ink); margin: 0; }
+@media (min-width: 769px) {
+  /* clear of the panel's collapse tab (24px) */
+  .mu-otitle { left: calc(var(--mu-panel-w) + 24px + 12px); transition: left .28s var(--mot-ease); }
+  .mu-stage.is-collapsed .mu-otitle { left: 36px; }
+}
+
+/* the archive cue: a strip along the bottom edge (one finger scrolls the page here) */
+.mu-cue {
+  position: absolute; z-index: 5; left: 0; right: 0; bottom: 0; height: var(--mu-cue-h);
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  background: var(--mot-warm); border-top: 1px solid var(--mot-line); color: var(--mot-ink); text-decoration: none;
+}
+.mu-cue:hover, .mu-cue:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+
+/* ── the list over the map ── */
+.mu-panel {
+  position: absolute; z-index: 4; display: flex; flex-direction: column;
+  background: rgba(246, 243, 238, .97); color: var(--mot-ink);
+}
+.mu-panel-head { position: relative; flex: none; height: 64px; box-sizing: border-box; padding: 12px 16px 8px; border-bottom: 1px solid var(--mot-line); }
+.mu-pstatus, .mu-plegend { margin: 0; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mu-pstatus { color: var(--mot-ink); }
+.mu-plegend { margin-top: 4px; color: var(--mot-quiet); font-size: 10.5px; letter-spacing: .01em; }
+.mu-key { display: inline-block; vertical-align: -1px; width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; border: 1.3px solid var(--mot-ink); margin-right: 5px; }
+.mu-key.is-site { background: var(--mot-ink); }
+.mu-panel-body { flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.mu-pgroup { margin: 0; height: 28px; line-height: 28px; padding: 0 16px; font-size: 11px; font-weight: 400; letter-spacing: .08em; color: var(--mot-quiet); }
+.mu-prows { list-style: none; margin: 0; padding: 0; }
+.mu-prow {
+  display: flex; align-items: center; gap: 10px; width: 100%; height: 60px; box-sizing: border-box; padding: 0 16px;
+  border: 0; background: none; text-align: left; cursor: pointer; color: inherit; font: inherit; -webkit-tap-highlight-color: transparent;
+}
+.mu-prow.is-site { height: 48px; }
+.mu-prow:hover, .mu-prow:focus-visible, .mu-prow.is-hot { background: rgba(28, 26, 23, .05); }
+.mu-prow:focus-visible { outline: 2px solid var(--mot-ink); outline-offset: -2px; }
+.mu-prow.is-on { background: rgba(28, 26, 23, .08); }
+.mu-pkey {
+  flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1.3px solid var(--mot-ink); box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center; font-family: var(--font-mono), monospace; font-size: 10px; color: var(--mot-ink);
+}
+.mu-pkey.is-site { background: var(--mot-ink); color: var(--mot-warm); font-size: 9px; letter-spacing: -.02em; }
+.mu-prow.is-on .mu-pkey:not(.is-site) { background: var(--mot-ink); color: var(--mot-warm); }
+.mu-pthumb { flex: none; width: 44px; height: 44px; background: var(--c-card); overflow: hidden; }
+.mu-pthumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mu-ptext { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mu-pname { font-size: 14px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mu-pmeta { color: var(--mot-quiet); line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mu-pmore { display: block; padding: 14px 16px 20px; color: var(--mot-quiet); text-decoration: underline; text-decoration-color: var(--mot-line); text-underline-offset: 3px; }
+.mu-grab { display: none; }
+.mu-tab { display: none; }
+
+/* desktop: a slim side panel, scrollable on its own, collapsible */
+@media (min-width: 769px) {
+  .mu-panel {
+    top: 0; left: 0; bottom: var(--mu-cue-h); width: var(--mu-panel-w);
+    border-right: 1px solid var(--mot-line); transition: transform .28s var(--mot-ease);
+  }
+  .mu-panel.is-collapsed { transform: translateX(-100%); }
+  .mu-tab {
+    display: flex; align-items: center; justify-content: center; position: absolute; top: 12px; left: 100%;
+    width: 24px; height: 44px; border: 1px solid var(--mot-line); border-left: 0; background: rgba(246, 243, 238, .97);
+    color: var(--mot-ink); cursor: pointer; font-size: 16px; padding: 0;
+  }
+  .mu-tab:hover, .mu-tab:focus-visible { background: #fff; }
+}
+
+/* phones: a bottom sheet resting at a peek height (--mu-peek, set by the page) */
+@media (max-width: 768px) {
+  .mu-panel {
+    left: 0; right: 0; bottom: var(--mu-cue-h); height: var(--mu-peek); background: var(--mot-warm);
+    border-top: 1px solid var(--mot-line); box-shadow: 0 -10px 30px -18px rgba(28, 26, 23, .45);
+    transition: height .28s var(--mot-ease), transform .24s var(--mot-ease), opacity .2s ease;
+    touch-action: none;
+  }
+  .mu-panel.is-dragging { transition: none; }
+  .mu-panel.is-full .mu-panel-body { touch-action: pan-y; }
+  .mu-panel:not(.is-full) .mu-panel-body { overflow: hidden; }
+  .mu-panel.is-under { transform: translateY(100%); opacity: 0; pointer-events: none; }
+  .mu-panel-head { padding-top: 16px; }
+  .mu-grab { display: block; position: absolute; top: 0; left: 50%; width: 88px; height: 18px; margin-left: -44px; padding: 0; border: 0; background: none; cursor: grab; }
+  .mu-grab span { position: absolute; top: 6px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--mot-line); }
+  .mu-otitle { max-width: calc(100% - 92px); }
+}
 
 /* site-style controls (Mapbox's own are not added) */
 .mu-ctl { position: absolute; right: 12px; top: 12px; z-index: 3; display: flex; flex-direction: column; background: rgba(246, 243, 238, .94); border: 1px solid var(--mot-line); }
@@ -85,37 +178,55 @@
 .mu-ctl button + button { border-top: 1px solid var(--mot-line); }
 .mu-ctl button:hover, .mu-ctl button:focus-visible { color: var(--mot-ink); background: #fff; }
 .mu-ctl .mu-ctl-text { font-family: var(--font-mono), monospace; font-size: 10px; letter-spacing: .06em; }
-@media (max-width: 759px) { .mu-ctl button { width: 44px; height: 44px; } }
-/* attribution: kept, tucked small */
-.mu-map .mapboxgl-ctrl-attrib { background: rgba(246, 243, 238, .8); font-size: 9px; }
-.mu-map .mapboxgl-ctrl-attrib-button { transform: scale(.8); }
-.mu-map .mapboxgl-ctrl-logo { transform: scale(.8); transform-origin: left bottom; opacity: .7; }
-/* the two-finger / ctrl+scroll hint, in the site's voice */
-.mu-map .mapboxgl-touch-pan-blocker, .mu-map .mapboxgl-scroll-zoom-blocker {
+@media (max-width: 768px) { .mu-ctl button { width: 44px; height: 44px; } }
+/* attribution: kept, tucked small, above the cue strip */
+.mu-stage .mapboxgl-ctrl-bottom-right { bottom: var(--mu-cue-h); }
+.mu-stage .mapboxgl-ctrl-bottom-left { bottom: var(--mu-cue-h); }
+@media (min-width: 769px) { .mu-stage .mapboxgl-ctrl-bottom-left { left: var(--mu-panel-w); transition: left .28s var(--mot-ease); } .mu-stage.is-collapsed .mapboxgl-ctrl-bottom-left { left: 0; } }
+@media (max-width: 768px) { .mu-stage .mapboxgl-ctrl-bottom-left, .mu-stage .mapboxgl-ctrl-bottom-right { bottom: calc(var(--mu-cue-h) + var(--mu-peek)); } }
+.mu-stage .mapboxgl-ctrl-attrib { background: rgba(246, 243, 238, .8); font-size: 9px; }
+.mu-stage .mapboxgl-ctrl-attrib-button { transform: scale(.8); }
+.mu-stage .mapboxgl-ctrl-logo { transform: scale(.8); transform-origin: left bottom; opacity: .7; }
+.mu-stage .mapboxgl-scroll-zoom-blocker {
   background: rgba(28, 26, 23, .55); color: #f6f3ee; font-family: var(--font-mono), monospace; font-size: 12px; letter-spacing: .04em;
 }
 
-/* pin card: floating on desktop, a bottom sheet on phones */
+/* pin card: floating on desktop (beside the controls), a sheet on phones */
 .mu-card {
-  position: absolute; z-index: 4; background: var(--mot-warm); color: var(--mot-ink); box-shadow: 0 18px 40px -18px rgba(28, 26, 23, .5);
+  position: absolute; z-index: 6; background: var(--mot-warm); color: var(--mot-ink); box-shadow: 0 18px 40px -18px rgba(28, 26, 23, .5);
   right: 64px; top: 12px; width: 280px; padding: 12px 12px 14px; animation: mot-rise .24s var(--mot-ease) both; touch-action: pan-x;
 }
+.mu-card.no-photo { padding-top: 16px; }
 .mu-card-grab { display: none; }
 .mu-card-photo { display: block; width: 100%; padding: 0; border: 0; background: var(--c-card); cursor: zoom-in; overflow: hidden; position: relative; }
 .mu-card-photo.is-static { cursor: default; }
 .mu-card-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .mu-card-photo.c-type { cursor: default; }
 .mu-card-no { margin: 10px 0 0; color: var(--mot-quiet); }
-.mu-card-title { margin: 2px 0 0; font-size: 15px; line-height: 1.35; }
+.mu-card.no-photo .mu-card-no { margin-top: 0; }
+.mu-card-title { margin: 2px 0 0; font-size: 15px; line-height: 1.35; padding-right: 36px; }
 .mu-card-facts { margin: 3px 0 0; color: var(--mot-quiet); line-height: 1.5; }
+.mu-card-line { margin: 8px 0 0; font-size: 13px; line-height: 1.5; color: #44403a; }
 .mu-card-go { display: inline-flex; align-items: center; min-height: 40px; color: var(--mot-ink); text-decoration: underline; text-decoration-color: var(--mot-line); text-underline-offset: 3px; }
+.mu-card-book {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 40px; margin-top: 12px; padding: 0 18px;
+  background: var(--mot-ink); color: var(--mot-warm); font-size: 13px; text-decoration: none;
+}
+.mu-card-book:hover, .mu-card-book:focus-visible { background: #000; }
 .mu-card-x { position: absolute; top: 2px; right: 2px; width: 40px; height: 40px; border: 0; background: rgba(246, 243, 238, .9); color: var(--mot-ink); display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 50%; }
-@media (max-width: 759px) {
-  .mu-card { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 82%; overflow: auto; padding: 18px 16px 16px; display: grid; grid-template-columns: 38% minmax(0, 1fr); column-gap: 12px; align-content: start; transition: transform .2s var(--mot-ease); touch-action: none; }
-  .mu-card-grab { display: block; position: absolute; top: 6px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--mot-line); }
-  .mu-card-photo { grid-row: 1 / span 4; align-self: start; }
+@media (max-width: 768px) {
+  .mu-card {
+    left: 0; right: 0; top: auto; bottom: var(--mu-cue-h); width: auto; max-height: 70%; overflow: auto; box-sizing: border-box;
+    padding: 20px 16px 16px; display: grid; grid-template-columns: 38% minmax(0, 1fr); column-gap: 12px; align-content: start;
+    transition: transform .2s var(--mot-ease); touch-action: none; border-top: 1px solid var(--mot-line);
+  }
+  .mu-card.is-dragging { transition: none; }
+  .mu-card.no-photo { grid-template-columns: minmax(0, 1fr); }
+  .mu-card-grab { display: block; position: absolute; top: 7px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--mot-line); }
+  .mu-card-photo { grid-row: 1 / span 6; align-self: start; }
   .mu-card-no { margin-top: 0; }
-  .mu-card-x { top: 8px; right: 8px; }
+  .mu-card-x { top: 10px; right: 8px; }
+  .mu-card-book { justify-self: start; }
 }
 
 /* hover grows the pin (desktop) */
@@ -133,7 +244,10 @@
   color: var(--mot-ink); font-family: var(--font-mono), monospace; font-size: 11px; line-height: 1; display: flex; align-items: center; justify-content: center;
   transition: background .16s ease, color .16s ease;
 }
-.mu-pin.is-hot > span { background: var(--mot-ink); color: var(--mot-warm); }
+.mu-pin.is-hot > span, .mu-pin.is-near > span { background: var(--mot-ink); color: var(--mot-warm); }
+/* MoT+++ sites: solid ink with "+1"; the open one gets a ring */
+.mu-pin.is-site > span { width: 28px; height: 28px; background: var(--mot-ink); color: var(--mot-warm); font-size: 10px; letter-spacing: -.02em; }
+.mu-pin.is-site.is-hot > span, .mu-pin.is-site.is-near > span { box-shadow: 0 0 0 3px var(--mot-warm), 0 0 0 4.5px var(--mot-ink); }
 .mu-pin.is-pulse > span { animation: mu-pulse .7s ease-out 3; }
 @keyframes mu-pulse {
   0% { box-shadow: 0 0 0 0 rgba(28, 26, 23, .45); }
@@ -164,4 +278,5 @@
   .mu-pin.is-pulse > span { animation: none; }
   .mu-map-live { transition: none; }
   .mu-card { animation: none; transition: none; }
+  .mu-panel, .mu-otitle, .mu-stage .mapboxgl-ctrl-bottom-left { transition: none; }
 }

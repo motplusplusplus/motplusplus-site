@@ -19,6 +19,7 @@ import { isExcludedPerson } from './excludedPeople';
 import { museumSlug } from './museumSlug';
 import { fold } from './fold';
 import type { Img } from './catalogue';
+import { CONTACTS, type ContactKey } from './contacts';
 
 export type PlacementArtist = { _id: string; name: string; slug: string | null; active: boolean };
 
@@ -209,4 +210,67 @@ export function coverOf(p: Placement): Img | null {
   if ((p.main.w ?? 0) >= 600 || isPlaceholder(p.main)) return p.main;
   const big = [...p.images].sort((a, b) => (b.w ?? 0) - (a.w ?? 0))[0];
   return big && (big.w ?? 0) > (p.main.w ?? 0) ? big : p.main;
+}
+
+// ── MoT+++ sites (2026-12-10): +1 salon and +1 amanaki on the /museum map ────────────
+// `venue` records with hq == true (the Studio's "MoT+++ site" fields). They are not
+// placements: not numbered, not counted in the status line, no page of their own.
+// The venue's `address` is NEVER fetched: the salon is in a residential building, and the
+// card names the neighbourhood only. "book a visit" mails an intent-named inbox from
+// lib/contacts.ts; no address lives in Sanity.
+
+export type Site = {
+  _id: string;
+  /** the link key: /museum#<key> opens this site's card */
+  key: string;
+  name: string;
+  neighbourhood: string;
+  lat: number;
+  lng: number;
+  byAppointment: boolean;
+  /** one line on what is there */
+  line: string;
+  photo: Img | null;
+  /** "book a visit": a mailto to the inbox the record names */
+  visitHref: string;
+};
+
+const SITE_QUERY = `*[_type == "venue" && hq == true && !(_id in path("drafts.**")) && defined(location.lat) && defined(siteKey)]
+  | order(coalesce(siteOrder, 99) asc, siteName asc){
+  _id, "key": siteKey, "name": coalesce(siteName, name), neighbourhood, location,
+  byAppointment, "line": siteLine, "photo": sitePhoto{ ${IMG} }, "contact": visitContact,
+}`;
+
+function visitMailto(name: string, neighbourhood: string, contact: string | null): string {
+  const to = CONTACTS[(contact && contact in CONTACTS ? contact : 'general') as ContactKey];
+  const subject = `visit: ${name}`;
+  const body = `hello,\n\ni would like to book a visit to ${name}${neighbourhood ? ` (${neighbourhood})` : ''}.\n\npreferred days and times:\n\nthank you.`;
+  return `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+let siteMemo: Promise<Site[]> | null = null;
+
+export function getSites(): Promise<Site[]> {
+  siteMemo ??= (async () => {
+    const rows: Raw[] = await buildClient.fetch(SITE_QUERY);
+    const out: Site[] = [];
+    for (const r of rows) {
+      const fields = [r.name, r.neighbourhood, r.line].filter(Boolean) as string[];
+      if (fields.some(f => isExcludedPerson(f))) { console.warn(`[museum] site ${r._id} dropped: names an excluded person`); continue; }
+      if (!/^[a-z0-9-]+$/.test(r.key ?? '')) { console.warn(`[museum] site ${r._id} skipped: bad link key "${r.key}"`); continue; }
+      out.push({
+        _id: r._id, key: r.key, name: r.name, neighbourhood: r.neighbourhood ?? '',
+        lat: r.location.lat, lng: r.location.lng,
+        byAppointment: r.byAppointment !== false,
+        line: r.line ?? '',
+        photo: toImg(r.photo),
+        visitHref: visitMailto(r.name, r.neighbourhood ?? '', r.contact ?? null),
+      });
+    }
+    const placements = await getPlacements();
+    for (const s of out) // one key space for the map: a clash would open the wrong card
+      if (placements.some(p => p.slug === s.key)) throw new Error(`[museum] site key "${s.key}" is also a placement slug`);
+    return out;
+  })();
+  return siteMemo;
 }

@@ -20,10 +20,21 @@ export function getStaticMapUrl(token: string, width = 1280, height = 800): stri
 /** Static picture of numbered pins, framed on them ("auto"). The /museum map band shows
  *  it until the live map has loaded over it, and placement pages use it as their small
  *  map. Labels are 0-99; the color is the site's quiet ink. */
-export function getPinsStaticUrl(token: string, pins: { no: number; lat: number; lng: number }[], width = 1280, height = 640, zoom?: number): string {
+export function getPinsStaticUrl(
+  token: string,
+  pins: { no: number; lat: number; lng: number }[],
+  width = 1280, height = 640, zoom?: number,
+  /** MoT+++ sites: solid, unlabelled pins */
+  sites: { lat: number; lng: number }[] = [],
+  /** "auto" framing padding, CSS order: "top,right,bottom,left" or one number */
+  padding: string | number = 60,
+): string {
   if (!token || !pins.length) return '';
-  const overlay = pins.map(p => `pin-s-${Math.min(99, Math.max(0, p.no))}+1c1a17(${p.lng.toFixed(5)},${p.lat.toFixed(5)})`).join(',');
-  const view = zoom != null && pins.length === 1 ? `${pins[0].lng.toFixed(5)},${pins[0].lat.toFixed(5)},${zoom},0` : 'auto';
-  const pad = view === 'auto' ? '&padding=60' : '';
+  const overlay = [
+    ...pins.map(p => `pin-s-${Math.min(99, Math.max(0, p.no))}+1c1a17(${p.lng.toFixed(5)},${p.lat.toFixed(5)})`),
+    ...sites.map(t => `pin-s+1c1a17(${t.lng.toFixed(5)},${t.lat.toFixed(5)})`),
+  ].join(',');
+  const view = zoom != null && pins.length === 1 && !sites.length ? `${pins[0].lng.toFixed(5)},${pins[0].lat.toFixed(5)},${zoom},0` : 'auto';
+  const pad = view === 'auto' ? `&padding=${encodeURIComponent(String(padding))}` : '';
   return `https://api.mapbox.com/styles/v1/mapbox/light-v11/static/${overlay}/${view}/${width}x${height}@2x?access_token=${token}${pad}`;
 }
