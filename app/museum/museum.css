@@ -198,6 +198,7 @@
   position: absolute; z-index: 3; top: 12px; right: calc(12px + 40px + 2px + 8px); display: flex; align-items: center; height: 32px; padding: 0 4px;
   background: rgba(246, 243, 238, .94); border: 1px solid var(--mot-line); color: var(--mot-quiet); font-size: 11px; letter-spacing: .04em;
 }
+.mu-base.is-wait { visibility: hidden; }
 .mu-base button { height: 30px; min-width: 32px; padding: 0 6px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .mu-base button[aria-pressed="true"] { color: var(--mot-ink); text-decoration: underline; text-underline-offset: 3px; }
 .mu-base button:hover, .mu-base button:focus-visible { color: var(--mot-ink); }

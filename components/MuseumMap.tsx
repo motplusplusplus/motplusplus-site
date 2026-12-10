@@ -477,7 +477,8 @@ export default function MuseumMap({ pins, sites, t, ui }: { pins: MapPin[]; site
             : <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M3 8V3h5M17 8V3h-5M3 12v5h5M17 12v5h-5" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg>}
         </button>
       </div>
-      <div className="mu-base c-mono" role="group" aria-label={t.style} hidden={!ready}>
+      {/* kept in the layout before the map is ready (only invisible), so the first framing can measure it */}
+      <div className={`mu-base c-mono${ready ? '' : ' is-wait'}`} role="group" aria-label={t.style} aria-hidden={!ready || undefined}>
         <button type="button" aria-pressed={base === 'satellite'} onClick={() => pickBase('satellite')}>{t.satellite}</button>
         <span aria-hidden="true">|</span>
         <button type="button" aria-pressed={base === 'street'} onClick={() => pickBase('street')}>{t.street}</button>
