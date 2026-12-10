@@ -3,14 +3,15 @@ import { getAllEvents, getAllSanityArtistSlugs, getAllTrashItemSlugs } from '@/l
 import { BIO_SLUGS, HIDDEN_SLUGS } from '@/lib/events';
 import { getArtistSlugs, CONSOLIDATED_BIO_SLUGS } from '@/lib/artists';
 import { getAllStudios } from '@/lib/studios';
+import { getPlacements } from '@/lib/museum';
 
 export const dynamic = 'force-static';
 
 const BASE = 'https://motplusplusplus.com';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [allEvents, allStudios, sanityArtistSlugs, trashItemSlugs] = await Promise.all([
-    getAllEvents(), getAllStudios(), getAllSanityArtistSlugs(), getAllTrashItemSlugs(),
+  const [allEvents, allStudios, sanityArtistSlugs, trashItemSlugs, placements] = await Promise.all([
+    getAllEvents(), getAllStudios(), getAllSanityArtistSlugs(), getAllTrashItemSlugs(), getPlacements(),
   ]);
   // Same union generateStaticParams uses for app/profiles/[slug] -- without this,
   // any artist that exists only in Sanity (no artists-data.json entry, no bio-page
@@ -71,5 +72,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }));
 
-  return [...staticPages, ...afarmStudioPages, ...eventPages, ...artistPages, ...trashPages];
+  const museumPages = placements.map(p => ({
+    url: `${BASE}/museum/${p.slug}`,
+    lastModified: new Date(),
+    changeFrequency: 'yearly' as const,
+    priority: 0.7,
+  }));
+
+  return [...staticPages, ...afarmStudioPages, ...eventPages, ...artistPages, ...trashPages, ...museumPages];
 }

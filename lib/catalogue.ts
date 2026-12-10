@@ -16,6 +16,7 @@ import { isJunkImage } from './junk-images';
 import { isExcludedPerson } from './excludedPeople';
 import { normalizeWork, type Work } from './trashWork';
 import { computeBadges } from './badges';
+import { getMuseumArtistSlugs } from './museum';
 import { probeImageSize } from './mediaProbe';
 import { fold, sortKey } from './fold';
 import { DISCIPLINE_LABELS } from './disciplines';
@@ -274,10 +275,11 @@ export function getCatalogue(): Promise<Catalogue> {
 }
 
 async function build(): Promise<Catalogue> {
-  const [raw, worksRaw, motsound] = await Promise.all([
+  const [raw, worksRaw, motsound, museumArtists] = await Promise.all([
     buildClient.fetch(QUERY) as Promise<{ artists: Raw[]; events: Raw[] }>,
     getAllProfileWorks(),
     getMotsoundPerformerEditions(),
+    getMuseumArtistSlugs(),
   ]);
 
   // ── events ──
@@ -447,7 +449,7 @@ async function build(): Promise<Catalogue> {
   }
   for (const p of people) {
     const json = jsonBySlug.get(p.slug);
-    const b = computeBadges({ slug: p.slug, role: p.role ?? (json?.curator ? 'curator' : null), hasResidency: p.isResident, isPerformancePlus: !!json?.performancePlus, motsoundEditions: motsound[p.slug] });
+    const b = computeBadges({ slug: p.slug, role: p.role ?? (json?.curator ? 'curator' : null), hasResidency: p.isResident, isPerformancePlus: !!json?.performancePlus, motsoundEditions: motsound[p.slug], hasMuseumPlacement: museumArtists.has(p.slug) });
     if (b.filters.includes('a.Farm') || b.filters.includes('hosting artist')) addProgram(p, 'a.Farm');
     if (b.filters.includes('MoTsound')) addProgram(p, 'MoTsound');
     if (b.filters.includes('+1 performance')) addProgram(p, 'performance plus');

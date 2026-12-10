@@ -1,80 +1,135 @@
+/** /museum (2026-12-10, stage 2 of the +1 museum overhaul). An archive of the real
+ *  placements, server-rendered from Sanity at build time (lib/museum.ts):
+ *  header and status line, the numbered sequence (newest first; grid or list), the
+ *  map band (static picture of the pins, the live map fades in over it), the concept
+ *  and manifesto, and "host the next one". Client code: MuseumIslands (toggle, viewer,
+ *  list <-> pin) and the map island (components/MuseumMap.tsx).
+ *  The demo layer that used to live here is kept on branch archive/museum-demo-2026-12-06. */
+
 import { preconnect } from 'react-dom';
-import MuseumMapWrapper from '@/components/MuseumMapWrapper';
+import type { Metadata } from 'next';
+import Link from 'next/link';
 import Collapsible from '@/components/Collapsible';
-import Link from "next/link";
-import type { Metadata } from "next";
-import { ogImage } from "@/lib/og";
-import { CONTACTS } from "@/lib/contacts";
+import WarmPage from '@/components/work/WarmPage';
+import { CImg, TypeCard } from '@/components/cat/Pieces';
+import MuseumMapWrapper from '@/components/MuseumMapWrapper';
+import type { MapPin } from '@/components/MuseumMap';
+import { ogImage } from '@/lib/og';
+import { CONTACTS } from '@/lib/contacts';
+import { getPinsStaticUrl } from '@/lib/mapConstants';
+import { toGalleryItems } from '@/lib/galleryItems';
+import { getPlacements, photosOf, coverOf, isPlaceholder, type Placement } from '@/lib/museum';
+import { MuseumControls, PhotoButton, PinButton } from './MuseumIslands';
+import './museum.css';
+
+const DESC = 'An art museum without walls in Ho Chi Minh City. Since 2017, MoT+++ has placed one work at a time in a host’s space: a café window, a flower shop, a street, a broken elevator. The archive of every placement, with photographs and a map.';
 
 export const metadata: Metadata = {
-  title: "+1 museum by any other name | contemporary art museum, ho chi minh city",
-  description:
-    "The only contemporary art museum in Ho Chi Minh City without walls. MoT+++ places artworks across Saigon — in private homes, businesses, and studios — treating the city itself as its architecture. The collection is real, documented, and curated.",
-  keywords: [
-    "art museum ho chi minh city",
-    "contemporary art museum saigon",
-    "art museum vietnam",
-    "contemporary art hcmc",
-    "saigon art museum",
-    "MoT+++",
-    "+1 museum",
-    "contemporary art space vietnam",
-  ],
+  title: '+1 museum by any other name | contemporary art museum, ho chi minh city',
+  description: DESC,
+  keywords: ['art museum ho chi minh city', 'contemporary art museum saigon', 'art museum vietnam', 'contemporary art hcmc', 'saigon art museum', 'MoT+++', '+1 museum', 'contemporary art space vietnam'],
   openGraph: {
-    title: "+1 museum by any other name | contemporary art museum, ho chi minh city",
-    description: "The only contemporary art museum in Ho Chi Minh City without walls. Artworks placed across Saigon in private homes, businesses, and studios.",
-    url: "https://motplusplusplus.com/museum",
-    images: [ogImage(undefined, "MoT+++")],
+    title: '+1 museum by any other name | contemporary art museum, ho chi minh city',
+    description: DESC,
+    url: 'https://motplusplusplus.com/museum',
+    images: [ogImage(undefined, 'MoT+++')],
   },
-  twitter: {
-    card: "summary_large_image",
-    title: "+1 museum by any other name | contemporary art museum, ho chi minh city",
-    description: "The only contemporary art museum in Ho Chi Minh City without walls. Artworks placed across Saigon in private homes, businesses, and studios.",
-    images: [ogImage(undefined, "MoT+++").url],
-  },
-  alternates: { canonical: "https://motplusplusplus.com/museum" },
+  twitter: { card: 'summary_large_image', title: '+1 museum by any other name', description: DESC, images: [ogImage(undefined, 'MoT+++').url] },
+  alternates: { canonical: 'https://motplusplusplus.com/museum' },
 };
 
-const bodyStyle = { fontSize: '15px', lineHeight: 1.85, color: '#444444', marginBottom: '16px' } as const;
-const sectionLabelStyle = { fontSize: '11px', color: '#767676', letterSpacing: '0.1em', marginBottom: '16px' } as const;
+const bodyStyle = { fontSize: '15px', lineHeight: 1.85, color: '#44403a', marginBottom: '16px' } as const;
+const sectionLabelStyle = { fontSize: '11px', color: 'var(--mot-quiet)', letterSpacing: '0.1em', marginBottom: '16px' } as const;
 
-export default function MuseumPage() {
-  // Mapbox GL fetches its style/sprite/glyphs/tiles from api.mapbox.com and reports
-  // telemetry to events.mapbox.com — warm both connections ahead of the map's JS load.
-  preconnect("https://api.mapbox.com", { crossOrigin: "anonymous" });
-  preconnect("https://events.mapbox.com", { crossOrigin: "anonymous" });
+// grid on desktop, list on phones? No: the photos are the point, so grid everywhere
+// unless the visitor chose the list this session. Applied before first paint.
+const VIEW_SCRIPT = `(function(){try{var v=null;try{v=sessionStorage.getItem('mot:museum:view')}catch(e){}var a=document.getElementById('mu-list');if(!a)return;if(v==='list'){a.classList.remove('is-grid');a.classList.add('is-list')}if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches&&'IntersectionObserver' in window){var items=a.querySelectorAll('.mu-item');var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting||e.boundingClientRect.bottom<0){e.target.classList.add('is-in');io.unobserve(e.target)}})},{rootMargin:'0px 0px -40px 0px'});var vh=window.innerHeight;for(var i=0;i<items.length;i++){var r=items[i].getBoundingClientRect();if(r.top<vh)items[i].classList.add('is-in');else io.observe(items[i])}a.classList.add('mu-anim')}}catch(e){}})();`;
+
+const ratioOf = (w?: number, h?: number) => (w && h ? `${w} / ${h}` : '3 / 2');
+
+function Item({ p, priority }: { p: Placement; priority: boolean }) {
+  const photos = photosOf(p);
+  const cover = coverOf(p);
+  const index = cover ? Math.max(0, photos.findIndex(x => x.url === cover.url)) : 0;
+  const img = cover ? <CImg img={cover} sizes="(min-width: 1280px) 600px, (min-width: 900px) 46vw, 92vw" widths={[480, 640, 960, 1280]} alt={cover.alt || `${p.title}, ${p.artistLine}`} priority={priority} minFill={480} /> : null;
+  return (
+    <li className="mu-item" id={`p-${p.slug}`} data-slug={p.slug}>
+      {!cover
+        ? <span className="mu-media is-static is-type"><TypeCard name={p.title} facts={[`no. ${p.no}`, p.artistLine, p.dates].filter(Boolean).join(' · ')} big /></span>
+        : isPlaceholder(cover) || !photos.length
+          ? <span className="mu-media is-static" style={{ aspectRatio: ratioOf(cover.w, cover.h) }}>{img}</span>
+          : <PhotoButton items={toGalleryItems(photos)} index={index} title={p.title} ratio={ratioOf(cover.w, cover.h)}>{img}</PhotoButton>}
+      <div className="mu-cap c-mono">
+        <span className="mu-no">no. {p.no}</span>
+        <a className="mu-title" href={`/museum/${p.slug}/`}>{p.title}</a>
+        <span className="mu-facts">
+          {[p.artistLine, p.host, p.neighbourhood, p.dates].filter(Boolean).map((t, i) => <span key={i}>{t}</span>)}
+        </span>
+        <PinButton slug={p.slug} no={p.no} />
+      </div>
+    </li>
+  );
+}
+
+export default async function MuseumPage() {
+  preconnect('https://api.mapbox.com', { crossOrigin: 'anonymous' });
+  const placements = await getPlacements();
+  const n = placements.length;
+  const since = n ? Math.min(...placements.map(p => +(p.start ?? '9999').slice(0, 4))) : null;
+  const onView = placements.filter(p => p.onView).length;
+  const status = [
+    n ? `${n} placement${n === 1 ? '' : 's'}${since && since < 9999 ? ` since ${since}` : ''}` : 'no placements yet',
+    onView ? `${onView} on view now` : 'none on view now',
+  ];
+  const pins: MapPin[] = placements.map(p => {
+    const cover = coverOf(p);
+    return {
+      slug: p.slug, no: p.no, title: p.title, artistLine: p.artistLine, dates: p.dates, lat: p.lat, lng: p.lng,
+      thumb: cover ? { url: cover.url, w: cover.w, h: cover.h } : null,
+      items: toGalleryItems(photosOf(p)).map(i => ({ ...i })),
+    };
+  });
+  const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN ?? '';
+  const staticMap = getPinsStaticUrl(token, placements, 1280, 640);
 
   return (
     <>
-      {/* page title */}
-      <div style={{ maxWidth: "1400px", margin: "0 auto", padding: "48px 24px 32px" }}>
-        <h1 style={{
-          fontSize: "clamp(28px, 4vw, 48px)",
-          fontWeight: 300, lineHeight: 1.1, letterSpacing: "-0.02em",
-          marginBottom: "16px",
-        }}>
-          +1 museum by any other name
-        </h1>
-        <p style={{ fontSize: "13px", color: "#767676", letterSpacing: "0.06em", lineHeight: 1.8 }}>
-          mot | mót | hoard
-        </p>
-        <p style={{ fontSize: "14px", color: "#767676", marginTop: "8px" }}>
-          hosting one work, in one place anywhere in the world
-        </p>
-      </div>
+      <WarmPage />
+      <div className="c-wrap">
+        <header className="mu-head">
+          <h1 className="mu-h1">+1 museum by any other name</h1>
+          <p className="mu-sub c-mono c-quiet">mot | mót | hoard</p>
+          <p className="mu-concept">hosting one work, in one place anywhere in the world.</p>
+          <p className="mu-status c-mono">{status.join(' · ')} · <a href="#host">host the next one</a></p>
+        </header>
 
-      {/* interactive map + the collection (client, loads after this HTML paints) */}
-      <MuseumMapWrapper />
+        {n > 0 && (
+          <section aria-labelledby="mu-seq-h">
+            <div className="mu-bar">
+              <h2 id="mu-seq-h">placements · {n}</h2>
+              <MuseumControls />
+            </div>
+            <ol id="mu-list" className="mu-list is-grid" reversed suppressHydrationWarning>
+              {placements.map((p, i) => <Item key={p._id} p={p} priority={i < 2} />)}
+            </ol>
+            <script dangerouslySetInnerHTML={{ __html: VIEW_SCRIPT }} />
+          </section>
+        )}
 
-      {/* concept + manifesto — server-rendered so the page's substance is in the
-          first HTML paint (and visible to search engines), independent of the
-          ~1.7MB map chunk that used to carry all of this */}
-      <div style={{ maxWidth: '1400px', margin: '0 auto', padding: '64px 24px 48px' }}>
-        <div style={{ maxWidth: '720px' }}>
+        {n > 0 && (
+          <>
+            <section id="map" className="mu-map" aria-label="map of the placements">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {staticMap && <img className="mu-map-static" src={staticMap} alt="" aria-hidden="true" loading="lazy" decoding="async" />}
+              <MuseumMapWrapper pins={pins} />
+            </section>
+            <p className="mu-legend c-mono"><span className="mu-dot" aria-hidden="true" />past placement, numbered in order since 2017</p>
+          </>
+        )}
 
-          <h2 style={{ fontSize: 'clamp(22px, 2.5vw, 36px)', fontWeight: 300, lineHeight: 1.1, letterSpacing: '-0.02em', marginBottom: '32px' }}>
-            +1 museum by any other name
-          </h2>
+        {/* concept + manifesto, server-rendered: the page's substance is in the first HTML */}
+        <div className="mu-prose">
+          <h2>+1 museum by any other name</h2>
           <p style={{ ...bodyStyle, marginBottom: '20px' }}>
             +1 museum by any other name is a decentralized collection sited across the city, in private homes, businesses, studios, and public spaces. the works are real, documented, and curated. what is unconventional is where they live and what it takes to see them. each work has its own location, its own host, and its own conditions of access: some are freely visible, others require a phone call, an introduction, a time of day. the platform maps all of this and tells you what you need to know to get there.
           </p>
@@ -91,8 +146,8 @@ export default function MuseumPage() {
           </p>
 
           {/* manifesto */}
-          <div id="manifesto" style={{ borderTop: '1px solid #e5e5e5', paddingTop: '48px', scrollMarginTop: '80px' }}>
-            <h3 style={{ fontSize: '18px', fontWeight: 400, letterSpacing: '0.04em', color: '#111111', margin: '0 0 12px' }}>
+          <div id="manifesto" style={{ borderTop: '1px solid var(--mot-line)', paddingTop: '48px', scrollMarginTop: '80px' }}>
+            <h3 style={{ fontSize: '18px', fontWeight: 400, letterSpacing: '0.04em', color: 'var(--mot-ink)', margin: '0 0 12px' }}>
               a manifesto for virgin lands
             </h3>
             <Collapsible label="read the manifesto" openLabel="close the manifesto">
@@ -202,35 +257,18 @@ export default function MuseumPage() {
                 you are already part of it. no application. no fee. no permission.
               </p>
 
-              <p style={{ fontSize: '14px', color: '#767676', lineHeight: 1.8 }}>
+              <p style={{ fontSize: '14px', color: 'var(--mot-quiet)', lineHeight: 1.8 }}>
                 get in touch at{' '}
-                <a href={`mailto:${CONTACTS.museum}`} style={{ color: '#666666', textDecoration: 'underline', textUnderlineOffset: '2px' }}>{CONTACTS.museum}</a>.
+                <a href={`mailto:${CONTACTS.museum}`} style={{ color: 'var(--mot-ink)', textDecoration: 'underline', textUnderlineOffset: '2px' }}>{CONTACTS.museum}</a>.
               </p>
             </Collapsible>
           </div>
-
         </div>
-      </div>
 
-      {/* hosting CTA */}
-      <div style={{ maxWidth: "1400px", margin: "0 auto", padding: "48px 24px 96px", borderTop: "1px solid #e5e5e5" }}>
-        <p style={{ fontSize: "15px", color: "#444444", maxWidth: "480px", lineHeight: 1.7, marginBottom: "24px" }}>
-          interested in hosting a work in your space, anywhere in the world.
-        </p>
-        <Link
-          href="/museum/inquire"
-          style={{
-            display: "inline-block",
-            fontSize: "15px",
-            fontWeight: 400,
-            color: "#ffffff",
-            backgroundColor: "#111111",
-            padding: "14px 32px",
-            textDecoration: "none",
-          }}
-        >
-          inquire about hosting
-        </Link>
+        <section id="host" className="mu-host" aria-label="host the next one">
+          <p>host the next one: one work, in your space, anywhere in the world.</p>
+          <Link className="mu-cta" href="/museum/inquire/">inquire about hosting</Link>
+        </section>
       </div>
     </>
   );

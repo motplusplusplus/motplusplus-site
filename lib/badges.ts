@@ -35,12 +35,9 @@ export const PLUS1_RESIDENCY_SLUGS = new Set<string>([
   "wu-chi-tsung", "kim-duy",
 ]);
 
-// +1 museum — artists with work placed in the decentralized "+1 museum by any
-// other name" collection. Sourced from the WP export's "1-museum-by-any-
-// other-name" category (2026-08): tran-minh-duc, cian-duggan, dao-tung.
-export const PLUS1_MUSEUM_SLUGS = new Set<string>([
-  "tran-minh-duc", "cian-duggan", "dao-tung",
-]);
+// +1 museum — since 2026-12-10 the badge comes from the museumLocation records
+// themselves (an artist referenced by a public placement: lib/museum.ts
+// getMuseumArtistSlugs, passed in as hasMuseumPlacement), not a hand-kept list.
 
 /** Sanity `role` values that denote a non-artist primary identity. */
 const CURATOR_ROLES = new Set(["curator", "writer", "researcher"]);
@@ -78,6 +75,7 @@ export type PersonSignals = {
   hasResidency: boolean;       // defined(residencyStartDate) || isAfarmResident || JSON resident (12 rely only on JSON)
   isPerformancePlus: boolean;  // JSON performancePlus only — no Sanity field exists
   motsoundEditions?: number[]; // editions performed at (from Sanity event refs — fully Sanity-sourced)
+  hasMuseumPlacement?: boolean; // referenced by a public +1 museum placement (lib/museum.ts)
 };
 
 export type BadgeResult = {
@@ -93,7 +91,7 @@ export function computeBadges(p: PersonSignals): BadgeResult {
   const isFounder = FOUNDER_SLUGS.has(p.slug);
   const isCollective = COLLECTIVE_SLUGS.has(p.slug);
   const isPlus1Residency = PLUS1_RESIDENCY_SLUGS.has(p.slug);
-  const isPlus1Museum = PLUS1_MUSEUM_SLUGS.has(p.slug);
+  const isPlus1Museum = !!p.hasMuseumPlacement;
   const editions = p.motsoundEditions ?? [];
   const roleCat = roleCategory(p.role);
 

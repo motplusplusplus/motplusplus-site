@@ -108,7 +108,7 @@ export async function openGallery(o: OpenGallery): Promise<void> {
     initialZoomLevel: 'fit',
     secondaryZoomLevel: 1,
     maxZoomLevel: 1,
-    preload: [1, 2],
+    preload: [2, 2], // two either side, as walther.website's lightbox does
     zoom: !isTouch,
     zoomSVG: ICON_ZOOM, closeSVG: ICON_CLOSE, arrowPrevSVG: ICON_ARROW, arrowNextSVG: ICON_ARROW,
     counter: o.items.length > 1, arrowPrev: o.items.length > 1, arrowNext: o.items.length > 1,

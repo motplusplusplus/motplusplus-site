@@ -20,6 +20,7 @@ const EXCLUDED_FORMS = [
   "luke schneider", "schneider luke",
   "nguyen tra my", "tra my nguyen", "my tra nguyen", "nguyen my tra",
   "tra my", "my nguyen", "nguyen my",
+  "new3im", // artist alias of Luke Schneider (owner, 2026-11-18); in the Studio copy too
 ];
 
 // Ngô Trà My, a Đàn Bầu musician, is a different person (see the Studio copy).

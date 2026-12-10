@@ -1,0 +1,167 @@
+/* +1 museum (2026-12-10): the archive of placements and the placement pages.
+   Same system as /trash, /events, /profiles (warm page, monospace captions, the
+   shared viewer). Prefix: mu-. Motion: mot-rise as on /trash, hover lift, both off
+   under reduced motion. */
+
+.mu-head { padding: 40px 0 8px; }
+.mu-h1 { font-size: clamp(28px, 4vw, 46px); font-weight: 300; line-height: 1.1; letter-spacing: -0.02em; margin: 0 0 14px; color: var(--mot-ink); }
+.mu-sub { margin: 0; line-height: 1.8; }
+.mu-concept { margin: 4px 0 0; font-size: 15px; line-height: 1.6; color: #44403a; max-width: 560px; }
+.mu-status { margin: 14px 0 0; color: var(--mot-ink); }
+.mu-status a { color: inherit; text-decoration: underline; text-decoration-color: var(--mot-line); text-underline-offset: 3px; }
+.mu-status a:hover { text-decoration-color: currentColor; }
+
+.mu-bar { display: flex; align-items: center; gap: 8px; margin: 36px 0 14px; }
+.mu-bar h2 { margin: 0 auto 0 0; font-family: var(--font-mono), monospace; font-size: 11px; letter-spacing: 0.08em; font-weight: 400; color: var(--mot-quiet); }
+
+/* ── the sequence ──────────────────────────────────────────────────────── */
+.mu-list { list-style: none; margin: 0; padding: 0; }
+.mu-list.is-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px 24px; }
+@media (min-width: 900px) { .mu-list.is-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px 32px; } }
+.mu-item { min-width: 0; scroll-margin-top: 96px; }
+
+/* the photo keeps its real aspect ratio (set inline), so nothing moves while it loads */
+.mu-media { position: relative; display: block; width: 100%; padding: 0; border: 0; background: var(--mot-fill); cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
+.mu-media .c-img, .mu-media .c-type { width: 100%; height: 100%; }
+.mu-media .c-type { position: absolute; inset: 0; }
+.mu-media.is-static { cursor: default; }
+.mu-media.is-type { aspect-ratio: 3 / 2; }
+.mu-media .c-img { position: absolute; inset: 0; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .mu-media { transition: transform .24s var(--mot-ease), box-shadow .24s var(--mot-ease); }
+  .mu-media:not(.is-static):hover { transform: translateY(-3px); box-shadow: 0 10px 24px -14px rgba(28, 26, 23, .45); }
+}
+
+.mu-cap { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px 12px; align-items: baseline; padding-top: 10px; }
+.mu-no { color: var(--mot-quiet); white-space: nowrap; }
+.mu-title { font-family: var(--font-inter), sans-serif; font-size: 15px; letter-spacing: 0; line-height: 1.35; color: var(--mot-ink); text-decoration: none; min-height: 24px; }
+.mu-title:hover, .mu-title:focus-visible { text-decoration: underline; text-decoration-color: var(--mot-line); text-underline-offset: 3px; }
+.mu-facts { grid-column: 2; color: var(--mot-quiet); line-height: 1.55; }
+.mu-facts span + span::before { content: " · "; }
+.mu-pinbtn {
+  grid-column: 3; grid-row: 1 / span 2; align-self: start;
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; min-width: 44px; padding: 0 2px 0 8px;
+  border: 0; background: none; color: var(--mot-quiet); cursor: pointer; font: inherit; -webkit-tap-highlight-color: transparent;
+}
+.mu-pinbtn:hover, .mu-pinbtn:focus-visible { color: var(--mot-ink); }
+.mu-pinbtn .mu-dot { width: 18px; height: 18px; border-radius: 50%; border: 1.3px solid currentColor; display: inline-flex; align-items: center; justify-content: center; font-size: 9px; letter-spacing: 0; }
+
+/* list view: one line per placement, no photos */
+.mu-list.is-list { border-top: 1px solid var(--mot-line); }
+.mu-list.is-list .mu-item { border-bottom: 1px solid var(--mot-line); }
+.mu-list.is-list .mu-media { display: none; }
+.mu-list.is-list .mu-cap { padding: 8px 0; }
+.mu-list.is-list .mu-title { font-family: var(--font-mono), monospace; font-size: 12.5px; }
+
+/* highlight shared with the map pin */
+.mu-item.is-hot .mu-title { text-decoration: underline; text-decoration-color: currentColor; text-underline-offset: 3px; }
+.mu-item.is-hot .mu-no, .mu-item.is-hot .mu-pinbtn { color: var(--mot-ink); }
+.mu-list.is-grid .mu-item.is-hot .mu-media { outline: 1.5px solid var(--mot-ink); outline-offset: 4px; }
+
+/* scroll fade-in: only when the inline script has armed it (never with reduced motion) */
+.mu-anim .mu-item:not(.is-in) { opacity: 0; }
+.mu-anim .mu-item.is-in { animation: mot-rise .28s var(--mot-ease) both; }
+
+/* ── map band ──────────────────────────────────────────────────────────── */
+.mu-map { position: relative; margin: 56px -16px 0; height: 45vh; min-height: 300px; overflow: hidden; background: var(--mot-fill); border-top: 1px solid var(--mot-line); border-bottom: 1px solid var(--mot-line); scroll-margin-top: 80px; }
+@media (min-width: 760px) { .mu-map { margin: 64px -32px 0; height: 50vh; min-height: 360px; } }
+/* the static picture is a sibling of the live map, never its ancestor: a CSS filter on
+   any ancestor of .mapboxgl-canvas-container blanks the WebGL canvas (CLAUDE.md) */
+.mu-map-static { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1); }
+.mu-map-live { position: absolute; inset: 0; opacity: 0; transition: opacity .3s ease; }
+.mu-map-live.is-ready { opacity: 1; }
+/* grayscale + a slight warm tint, on the canvas element only */
+.mu-map-live .mapboxgl-canvas { filter: grayscale(1) sepia(.14) brightness(1.03) contrast(.94); }
+.mu-map.is-full { position: fixed; inset: 0; z-index: 1000; margin: 0; height: 100dvh; border: 0; }
+.mu-map:fullscreen { margin: 0; height: 100vh; }
+/* the legend sits under the band: nothing covers the map */
+.mu-legend { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; color: var(--mot-quiet); }
+.mu-legend .mu-dot { width: 14px; height: 14px; border-radius: 50%; border: 1.3px solid var(--mot-ink); display: inline-block; }
+.mu-map-note { position: absolute; left: 12px; bottom: 12px; margin: 0; background: rgba(246, 243, 238, .92); padding: 6px 10px; }
+
+/* site-style controls (Mapbox's own are not added) */
+.mu-ctl { position: absolute; right: 12px; top: 12px; z-index: 3; display: flex; flex-direction: column; background: rgba(246, 243, 238, .94); border: 1px solid var(--mot-line); }
+.mu-ctl button { width: 40px; height: 40px; border: 0; background: none; color: #4a463f; display: flex; align-items: center; justify-content: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.mu-ctl button + button { border-top: 1px solid var(--mot-line); }
+.mu-ctl button:hover, .mu-ctl button:focus-visible { color: var(--mot-ink); background: #fff; }
+.mu-ctl .mu-ctl-text { font-family: var(--font-mono), monospace; font-size: 10px; letter-spacing: .06em; }
+@media (max-width: 759px) { .mu-ctl button { width: 44px; height: 44px; } }
+/* attribution: kept, tucked small */
+.mu-map .mapboxgl-ctrl-attrib { background: rgba(246, 243, 238, .8); font-size: 9px; }
+.mu-map .mapboxgl-ctrl-attrib-button { transform: scale(.8); }
+.mu-map .mapboxgl-ctrl-logo { transform: scale(.8); transform-origin: left bottom; opacity: .7; }
+/* the two-finger / ctrl+scroll hint, in the site's voice */
+.mu-map .mapboxgl-touch-pan-blocker, .mu-map .mapboxgl-scroll-zoom-blocker {
+  background: rgba(28, 26, 23, .55); color: #f6f3ee; font-family: var(--font-mono), monospace; font-size: 12px; letter-spacing: .04em;
+}
+
+/* pin card: floating on desktop, a bottom sheet on phones */
+.mu-card {
+  position: absolute; z-index: 4; background: var(--mot-warm); color: var(--mot-ink); box-shadow: 0 18px 40px -18px rgba(28, 26, 23, .5);
+  right: 64px; top: 12px; width: 280px; padding: 12px 12px 14px; animation: mot-rise .24s var(--mot-ease) both; touch-action: pan-x;
+}
+.mu-card-grab { display: none; }
+.mu-card-photo { display: block; width: 100%; padding: 0; border: 0; background: var(--c-card); cursor: zoom-in; overflow: hidden; position: relative; }
+.mu-card-photo.is-static { cursor: default; }
+.mu-card-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mu-card-photo.c-type { cursor: default; }
+.mu-card-no { margin: 10px 0 0; color: var(--mot-quiet); }
+.mu-card-title { margin: 2px 0 0; font-size: 15px; line-height: 1.35; }
+.mu-card-facts { margin: 3px 0 0; color: var(--mot-quiet); line-height: 1.5; }
+.mu-card-go { display: inline-flex; align-items: center; min-height: 40px; color: var(--mot-ink); text-decoration: underline; text-decoration-color: var(--mot-line); text-underline-offset: 3px; }
+.mu-card-x { position: absolute; top: 2px; right: 2px; width: 40px; height: 40px; border: 0; background: rgba(246, 243, 238, .9); color: var(--mot-ink); display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 50%; }
+@media (max-width: 759px) {
+  .mu-card { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 82%; overflow: auto; padding: 18px 16px 16px; display: grid; grid-template-columns: 38% minmax(0, 1fr); column-gap: 12px; align-content: start; transition: transform .2s var(--mot-ease); touch-action: none; }
+  .mu-card-grab { display: block; position: absolute; top: 6px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--mot-line); }
+  .mu-card-photo { grid-row: 1 / span 4; align-self: start; }
+  .mu-card-no { margin-top: 0; }
+  .mu-card-x { top: 8px; right: 8px; }
+}
+
+/* hover grows the pin (desktop) */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .mu-pin > span { transition: background .16s ease, color .16s ease, transform .16s var(--mot-ease); }
+  .mu-pin:hover > span { transform: scale(1.18); }
+}
+.mu-pin:focus-visible { outline: none; }
+.mu-pin:focus-visible > span { outline: 2px solid var(--mot-ink); outline-offset: 2px; }
+
+/* hollow numbered pin (the map island builds these) */
+.mu-pin { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; background: none; border: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+.mu-pin > span {
+  width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--mot-ink); background: rgba(246, 243, 238, .9);
+  color: var(--mot-ink); font-family: var(--font-mono), monospace; font-size: 11px; line-height: 1; display: flex; align-items: center; justify-content: center;
+  transition: background .16s ease, color .16s ease;
+}
+.mu-pin.is-hot > span { background: var(--mot-ink); color: var(--mot-warm); }
+.mu-pin.is-pulse > span { animation: mu-pulse .7s ease-out 3; }
+@keyframes mu-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(28, 26, 23, .45); }
+  70% { box-shadow: 0 0 0 12px rgba(28, 26, 23, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(28, 26, 23, 0); }
+}
+
+/* ── prose + hosting ───────────────────────────────────────────────────── */
+.mu-prose { max-width: 720px; padding: 64px 0 48px; }
+.mu-prose h2 { font-size: clamp(22px, 2.5vw, 34px); font-weight: 300; line-height: 1.1; letter-spacing: -0.02em; margin: 0 0 28px; color: var(--mot-ink); }
+.mu-prose p { font-size: 15px; line-height: 1.85; color: #44403a; margin: 0 0 16px; }
+.mu-prose .mu-label { font-size: 11px; color: var(--mot-quiet); letter-spacing: 0.1em; margin: 0 0 16px; }
+.mu-host { padding: 48px 0 96px; border-top: 1px solid var(--mot-line); scroll-margin-top: 80px; }
+.mu-host p { font-size: 15px; color: #44403a; max-width: 480px; line-height: 1.7; margin: 0 0 24px; }
+.mu-host a.mu-cta { display: inline-block; font-size: 15px; color: var(--mot-warm); background: var(--mot-ink); padding: 14px 32px; text-decoration: none; }
+
+/* ── placement page ────────────────────────────────────────────────────── */
+.mu-static-map { display: block; margin: 18px 0 0; max-width: 480px; aspect-ratio: 2 / 1; background: var(--mot-fill); overflow: hidden; }
+.mu-static-map img { width: 100%; height: 100%; object-fit: cover; display: block; filter: grayscale(1); }
+.mu-placeholder { margin: 12px 0 0; max-width: 720px; aspect-ratio: 3 / 2; background: var(--c-card); }
+.mu-placeholder img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.mu-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px var(--c-gap); }
+@media (min-width: 760px) { .mu-row { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .mu-anim .mu-item:not(.is-in) { opacity: 1; }
+  .mu-anim .mu-item.is-in { animation: none; }
+  .mu-pin.is-pulse > span { animation: none; }
+  .mu-map-live { transition: none; }
+  .mu-card { animation: none; transition: none; }
+}

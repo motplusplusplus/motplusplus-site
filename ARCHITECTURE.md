@@ -938,71 +938,74 @@ maintained Studio.
 
 ---
 
-## 12. The +1 museum demo layer
+## 12. The +1 museum: an archive of real placements (2026-12-10)
 
-Sanity has **zero** published `museumLocation` documents. Until that changes,
-`/museum` — a flagship page — is carried by a demo layer, and **the demo is the
-point, not a placeholder to be tidied away.**
+`/museum` shows the real `museumLocation` records, fetched at **build time** like events
+(nothing reads them from the browser except header search). The demo layer (118 placeholder
+works, the 10-location threshold, `lib/demoLocations.ts`, `DEMO_TRASH_ITEMS`,
+`MUSEUM_TO_TRASH`, the demo disclaimers) was removed on 2026-12-10 at the owner's request.
+It is kept, verbatim, on branch **`archive/museum-demo-2026-12-06`**: do not delete that
+branch, and if the demo ever comes back, copy it from there unchanged (its placeholder
+names, titles and dates were a deliberate authorial choice).
 
-### How it works
+### Code map
 
-`components/MuseumMap.tsx` fetches `museumLocation` client-side and switches to
-real data only at `REAL_DATA_MIN_LOCATIONS` (**5**) published, coordinate-valid
-locations. Below that, and on a failed fetch, it renders `DEMO_LOCATIONS` with
-`isDemo = true` and logs how many real locations exist. The threshold is
-deliberate (raised 3 → 5 in `8d994e1`): publishing one or two drafts must not
-silently replace a 118-pin museum with a near-empty one.
+| What | Where |
+|---|---|
+| Build-time fetch, numbering, dates, lender, same-site, exclusion guard | `lib/museum.ts` |
+| Slug rule (shared with the browser search index) | `lib/museumSlug.ts` |
+| `/museum`: header + status line, the numbered sequence (grid/list), map band, concept + manifesto, "host the next one" | `app/museum/page.tsx`, `app/museum/museum.css` |
+| Client code for the list: view toggle, photo opens the viewer, list ↔ pin highlight, "map" button | `app/museum/MuseumIslands.tsx` |
+| The map island (pins, card, controls, two-finger gestures); loaded near the viewport | `components/MuseumMap.tsx`, `components/MuseumMapWrapper.tsx` |
+| `/museum/[slug]`: one placement | `app/museum/[slug]/page.tsx` |
+| Static Mapbox pictures (band placeholder, small map on placement pages) | `getPinsStaticUrl` in `lib/mapConstants.ts` |
+| Device checks (390 px touch + 1440 px; viewer, pins, sheet, CLS, reduced motion) | `tests/devices/museum.mjs` |
 
-The demo is fed in as `locations`, so the empty/few/many presentation applies to
-it unchanged — its 118 entries land in the "many" state (accordion collection +
-latest-additions rail). `isDemo` branches in exactly two places:
+### Rules
 
-1. **The gallery rails.** Demo entries curate the two rails via sentinel
-   `dateAdded` values: `September 21, 1820` → "latest additions" (24 entries),
-   `September 22, 1820` → "featured works" (94). Real docs have no `dateAdded`
-   field at all, so with real data the rails derive from `_createdAt` and the
-   optional `featured` boolean instead.
-2. **The intro overlay** on the map, which in demo mode also carries the
-   placeholder disclosure ("the pins shown are placeholders…"). This was a
-   separate black banner above the map until 2026-08-09; it is now one
-   dismissible overlay rather than two competing ones. Dismissal persists in
-   `sessionStorage` and is reversible via an "about this map" control in the
-   same corner.
+- **Which records show:** `active == true`, published, with a pin. A preview build may set
+  `MUSEUM_PREVIEW_INACTIVE=1` to include inactive past records; never for production.
+- **Numbering:** oldest = no. 0, by `locationStart` (the 2017 matchbox is no. 0; Đào Tùng's
+  *it seems to be*, "the first numbered placement", is no. 1). Listed newest first. A record
+  added with an earlier start date renumbers the later ones.
+- **Slugs:** there is no slug field. `museumlocation-<x>` ids give `<x>`; any other id (made
+  in the Studio) gets `artist-title`. Two placements with one slug fail the build. If URLs
+  ever need to be chosen by hand, add a `slug` field and prefer it in `museumSlug()`.
+- **Privacy:** `hostEmail`, `contactMethod`, `accessDetails` and `internalNotes` are never
+  fetched, so they cannot reach a page, the map's props or any JSON.
+- **Excluded people:** every record passes `isExcludedPerson` (now also blocking the NEW3IM
+  alias, as in the Studio copy). An excluded artist or host drops the record; a text field
+  naming one is blanked; both log `[museum]` at build.
+- **Lender:** read from the description's "on loan from …" sentence (there is no field).
+- **Photos:** the main image, then `images[]`. A photo under 1200 px is never a hero (it goes
+  in the grid at its real size). The matchbox's main image is a drawn placeholder (caption
+  starts "placeholder"): shown, never offered in the viewer as a photograph.
+- **Badge:** "+1 museum" on profiles = referenced by a public placement
+  (`getMuseumArtistSlugs` → `computeBadges({ hasMuseumPlacement })`). `PLUS1_MUSEUM_SLUGS` is gone.
+- **Search:** museum results link to `/museum/<slug>/` (same `museumSlug` rule).
+- **Viewer:** the shared PhotoSwipe viewer (`components/media/gallery.ts`), one placement's
+  photos per opening, so a swipe never crosses into another placement. Back closes it.
 
-**The three per-work "demo content, not a real work or artist" disclaimers**
-(detail panel, lightbox, expanded view, all keyed on `MuseumLocation._demo`) are
-**not** dismissible and **not** part of the intro overlay, by design. Dismissing
-the intro quiets the page; it must never remove the disclosure at the point
-someone is looking at a specific work. Do not fold them into the overlay.
+### The map
 
-`MUSEUM_TO_TRASH` (`lib/demoTrashItems.ts`) maps demo locations to demo trash
-works, used only as a fallback *behind* the real GROQ-resolved `trashItemId`.
-It is read only by the museum map — `/trash` imports only the `TrashItem` type
-and helpers from that file, so the demo layer never reaches the +1 trash page
-or its price gating.
-
-### The placeholder content is intentional — do not regenerate or sanitize it
-
-The placeholder artist names, work titles, access details, and sentinel dates in
-`lib/demoLocations.ts` and `DEMO_TRASH_ITEMS` are a **deliberate authorial
-choice**. They are not generator noise, not lorem ipsum awaiting replacement,
-and not an oversight.
-
-**Do not regenerate, sanitize, substitute, or "improve" any of it** — not the
-names, not the titles, not the access details, not the sentinel dates. If the
-demo data is ever restored, moved, or reformatted, it is copied **verbatim**.
-This mirrors the excluded-people rule in `CLAUDE.md`: a standing content
-decision, to be respected rather than fixed.
-
-**History:** commit `69ecc9a` (2026-08-09) deleted this layer entirely —
-`lib/demoLocations.ts`, `DEMO_TRASH_ITEMS`/`MUSEUM_TO_TRASH`, the `_demo` and
-`dateAdded` fields, the threshold, the banner, and all three disclaimers —
-leaving the flagship page as an empty map, and declared
-`tasks/04-museum-deliberate-go-live.md` superseded. That was wrong and was
-reverted. The presentation work from the same commit (server-rendered concept
-and manifesto, the `LocationDetails` component, reduced-motion handling, real
-GROQ museum→trash resolution) was correct and was kept; only the demo layer came
-back. `tasks/04` stands.
+- Mapbox `light-v11`, quieted at style load (POIs, transit, numbers hidden; labels muted).
+  `filter` goes on `.mapboxgl-canvas` **only** (grayscale + a slight warm tint): a filter on
+  `.mapboxgl-canvas-container` or any ancestor blanks the WebGL canvas.
+- Hollow numbered pins; pins closer than 30 px on screen are set side by side (recomputed on
+  zoom; nos. 1 and 4 share Hoàng Thị Coffee). Tap → a card (bottom sheet on phones, swipe
+  down or tap away to close; floating card on desktop) whose photo opens the viewer.
+- `cooperativeGestures`: one finger scrolls the page, two move the map; ctrl/⌘ + wheel zooms.
+  Mapbox's own controls are not added (site-style +/−, "all", full screen); attribution is
+  compact.
+- The band shows a static picture of the pins until the live map fades in over it. If the
+  basemap fails to load (tile outage, or a 403 because the page is not on one of the
+  token's allowed URLs: previews and localhost), the map falls back to a plain warm ground
+  with the pins still working.
+- **The token is URL-restricted to the production domains.** Previews on workers.dev and
+  localhost get 403 for tiles and static images, so the basemap can only be checked live.
+- ISSUE-011 still applies: the map loads by dynamic import; a stale deploy missing its
+  chunks blanks it. Fix with a trivial change to `components/MuseumMap.tsx` and a clean
+  `npm run deploy`.
 
 ## Newsletter subscribe + geo (added 2026-11-17)
 - `worker/subscribe.js`, routed from `worker.js`: `POST /api/subscribe` (site footer,

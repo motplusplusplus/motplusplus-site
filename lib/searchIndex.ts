@@ -13,6 +13,7 @@
 // `isInternalHref` is enforced again at filter time so nothing external can leak.
 
 import { compareNames } from "./sortName";
+import { museumSlug } from "./museumSlug";
 
 // ─── Sanity public read endpoint (no token — dataset ACL is `public`) ──────────
 const PROJECT_ID = "t5nsm79o";
@@ -49,8 +50,8 @@ const INDEX_QUERY = `{
   "trash": *[_type == "trashItem" && active == true && notForSale != true && count(images) > 0 && (sold == true || (defined(price) && price != ""))]{
     title, artist, medium
   },
-  "museum": *[_type == "museumLocation" && active == true]{
-    title, artist, medium
+  "museum": *[_type == "museumLocation" && active == true && !(_id in path("drafts.**")) && defined(location.lat)]{
+    _id, title, artist, medium
   },
   "press": *[_type == "pressItem" && active == true]{
     title, outlet, excerpt, tag
@@ -113,7 +114,7 @@ type RawIndex = {
   events?: { slug: string; title: string; vnTitle?: string; category: string; displayDate: string }[];
   studios?: { slug: string; name: string; studioName?: string; neighbourhood?: string }[];
   trash?: { title?: string; artist?: string; medium?: string }[];
-  museum?: { title?: string; artist?: string; medium?: string }[];
+  museum?: { _id: string; title?: string; artist?: string; medium?: string }[];
   press?: { title?: string; outlet?: string; excerpt?: string; tag?: string }[];
 };
 
@@ -181,7 +182,7 @@ function buildDocs(raw: RawIndex): SearchDoc[] {
       type: "museum",
       title,
       badge: "+1 museum",
-      href: "/museum", // no per-item route; link to the internal map
+      href: `/museum/${museumSlug(m._id, m.title, m.artist)}/`, // same rule as the built pages (lib/museumSlug.ts)
       subtitle: m.artist || undefined,
       haystack: strip([m.title, m.artist, m.medium].filter(Boolean).join(" ")),
       rank: TIER.museum,
