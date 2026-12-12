@@ -333,6 +333,11 @@ chunks missing).
   `photographer` profile reference on event images is not rendered yet.
 - Lowercase convention throughout all UI text (intentional MoT+++ voice)
 - MoT+++ exact capitalization always
+- **a.Farm** is the only spelling (lowercase a, period, capital F, no space), everywhere, including
+  sentence starts, Vietnamese text and quoted press titles. Fixed across Sanity on 2026-12-12 (307 in 152
+  docs, backup in `sanity-backup-2026-12-12-pre-afarm/`); email addresses (a.farm.saigon@…), inquiry
+  messages and Drive file names keep their own spelling. Legacy `events-data.json` still has the old forms
+  (archive, not edited).
 
 ## a.Farm studios (afarm page slugs → studios-data.json slugs must match)
 - andrew-newell-walther, le-phi-long, quoc-anh-le, hoang-nam-viet,

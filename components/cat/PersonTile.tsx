@@ -10,7 +10,7 @@ export default function PersonTile({ e, terms = [], priority = false, small = fa
   return (
     <a className="c-tile" href={`/profiles/${e.slug}/`}>
       {e.tile
-        ? <CImg img={e.tile} sizes={small ? SIZES_SM : SIZES} widths={small ? [160, 240, 320, 480] : undefined} minFill={small ? 160 : undefined} alt="" priority={priority} />
+        ? <CImg img={e.tile} sizes={small ? SIZES_SM : SIZES} widths={small ? [160, 240, 320, 480] : undefined} minFill={small ? 160 : undefined} alt={e.tile.alt || e.name} priority={priority} />
         : <TypeCard name={e.name} facts={e.facts} />}
       <span className="c-tile-name"><Highlight text={e.name} terms={terms} /></span>
       <span className="c-tile-meta c-mono c-quiet">{e.facts || ' '}</span>

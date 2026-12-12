@@ -9,7 +9,7 @@ import WorkPageImages from "@/components/work/WorkPageImages";
 import ScaleDrawing from "@/components/work/ScaleDrawing";
 import RelatedRow from "@/components/work/RelatedRow";
 import WarmPage from "@/components/work/WarmPage";
-import { inquiryMailto, isAvailable, normalizeWork, type Work } from "@/lib/trashWork";
+import { inquiryMailto, isAvailable, normalizeWork, titleDistinction, type Work } from "@/lib/trashWork";
 import { isSanityImage, ogImageUrl } from "@/lib/workImage";
 import { DEFAULT_OG_IMAGE } from "@/lib/og";
 
@@ -31,7 +31,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { work } = found;
   // Messenger previews (Zalo, WhatsApp, Facebook, Instagram DMs) read these:
   // "title, artist" + the work itself, letterboxed 1200x630 JPEG, never cropped.
-  const title = `${work.title}, ${work.artist}`;
+  // unique among works with the same title and artist (year, medium or size added)
+  const others = ((await getAllPublicWorks()) as unknown[]).map((r, i) => normalizeWork(r, i)).filter((w): w is Work => !!w);
+  const extra = titleDistinction(work, others);
+  const title = `${work.title}, ${work.artist}${extra ? `, ${extra}` : ''}`;
   const url = `${SITE}/trash/${slug}/`;
   // Sanity photos are letterboxed to 1200x630; a YouTube still or legacy
   // image is passed as it is, with its real size.

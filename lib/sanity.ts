@@ -171,7 +171,7 @@ export function getAllPublicWorks(): Promise<unknown[]> {
     *[_type == "trashItem" && ${TRASH_PAGE_VISIBLE} && defined(slug.current) && ${TRASH_HAS_MEDIA}] | order(_createdAt desc) {
       _id, artist, "artistSlug": artistRef->slug.current, youtubeUrls, "legacyImageUrls": legacyImageUrls[0...1],
       "artists": artists[]->{_id, name, "slug": slug.current},
-      "slug": slug.current, title, medium, workType, year, sold, notForSale,
+      "slug": slug.current, title, medium, workType, year, dimensions, sold, notForSale,
       "imgs": images[0...1]{
         "url": asset->url, alt,
         "w": asset->metadata.dimensions.width,

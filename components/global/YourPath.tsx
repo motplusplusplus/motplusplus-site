@@ -15,7 +15,7 @@ export function PathList({ skip, light = false }: { skip?: string; light?: boole
     <ol className="c-path-list" aria-label="your path" style={light ? { background: 'transparent', border: 0, padding: 0, width: 'auto' } : undefined}>
       {items.map(i => (
         <li key={i.id}><a href={i.href}>{/* eslint-disable-next-line @next/next/no-img-element */}
-          {i.thumb ? <img src={i.thumb} alt="" loading="lazy" /> : <span className="c-path-ph" />}<span>{i.title}</span></a></li>
+          {i.thumb ? <img src={i.thumb} alt={i.title} loading="lazy" /> : <span className="c-path-ph" />}<span>{i.title}</span></a></li>
       ))}
     </ol>
   );

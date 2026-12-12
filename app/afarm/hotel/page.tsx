@@ -1,9 +1,11 @@
+import { pageTitle } from "@/lib/og";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { hotel, getStudio } from "@/lib/studios";
 import StudioGallery from "@/app/studios/[slug]/StudioGallery";
 
 export const metadata: Metadata = {
+  ...pageTitle("a.Farm hotel track, Amanaki Thao Dien"),
   alternates: { canonical: "https://motplusplusplus.com/afarm/hotel" },
 };
 

@@ -66,7 +66,7 @@ export default function WallClient() {
                 onClick={() => openGallery({ items: withImg.map(x => ({ url: big(x.thumb!), w: x.w || undefined, h: x.h || undefined, caption: `${x.title} · ${x.sub}` })), index: withImg.indexOf(i), title: 'my wall' })}>
                 <span className="c-img" style={{ aspectRatio: i.w && i.h ? `${i.w} / ${i.h}` : '4 / 5' }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={i.thumb} alt="" loading="lazy" />
+                  <img src={i.thumb} alt={i.title} loading="lazy" />
                 </span>
               </button>
             ) : <TypeCard name={i.title} facts={i.sub} />}

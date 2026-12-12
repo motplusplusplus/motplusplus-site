@@ -242,7 +242,7 @@ export function StaticMap({ src, href, label }: { src: string; href: string; lab
   return (
     <a className="mu-static-map" href={href} target="_blank" rel="noopener noreferrer" aria-label={label}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt="" width={600} height={300} loading="lazy" decoding="async" onError={() => setOk(false)}
+      <img src={src} alt={label} width={600} height={300} loading="lazy" decoding="async" onError={() => setOk(false)}
         ref={el => { if (el && el.complete && !el.naturalWidth) setOk(false); }} />
     </a>
   );

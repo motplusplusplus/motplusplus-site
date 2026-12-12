@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   description:
     "A one-week critical intensive for contemporary artists in Ho Chi Minh City. Aug. 22–28, 2026 — individual consultations, group critiques, and exchange with the MoT+++ and a.Farm communities. USD 3,000 per artist.",
   openGraph: {
-    title: "a.Farm Saigon Artist Intensive Retreat — MoT+++",
+    title: "a.Farm Saigon Artist Intensive Retreat · MoT+++",
     description:
       "A one-week critical intensive for contemporary artists in Ho Chi Minh City. Aug. 22–28, 2026.",
     url: "https://motplusplusplus.com/afarm/retreat",
@@ -515,7 +515,7 @@ export default function RetreatPage() {
         </p>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "24px", marginBottom: "32px" }}>
           <ApplyButton />
-          <Link href="/profiles/david-willis/" aria-label="david willis — motcyclopedia profile">
+          <Link href="/profiles/david-willis/" aria-label="david willis · MoTcyclopedia profile">
             <img
               src={IMAGES.davidWillis2}
               alt="david willis"

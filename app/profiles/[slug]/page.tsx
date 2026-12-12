@@ -66,7 +66,7 @@ const evMeta = (e: CEvent) => [e.year || '', e.category].filter(Boolean).join(' 
 function EventCard({ e }: { e: CEvent }) {
   return (
     <a className="c-card" href={`/events/${e.slug}/`}>
-      {e.cover ? <CImg img={e.cover} sizes="(min-width: 960px) 30vw, (min-width: 560px) 46vw, 92vw" alt="" /> : <TypeCard name={e.title} facts={evMeta(e)} />}
+      {e.cover ? <CImg img={e.cover} sizes="(min-width: 960px) 30vw, (min-width: 560px) 46vw, 92vw" alt={e.cover.alt || e.title} /> : <TypeCard name={e.title} facts={evMeta(e)} />}
       <span className="c-card-title">{e.title}</span>
       <span className="c-card-meta c-mono c-quiet">{evMeta(e)}</span>
     </a>
@@ -277,7 +277,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ slug: 
                 const t = c.tiles.get(o.slug);
                 return (
                   <a key={o.slug} className="c-tile" href={`/profiles/${o.slug}/`}>
-                    {t ? <CImg img={t.img} sizes="(min-width: 760px) 18vw, 42vw" alt="" /> : <TypeCard name={o.name} facts={o.labels[0] ?? ''} />}
+                    {t ? <CImg img={t.img} sizes="(min-width: 760px) 18vw, 42vw" alt={t.img.alt || o.name} /> : <TypeCard name={o.name} facts={o.labels[0] ?? ''} />}
                     <span className="c-tile-name">{o.name}</span>
                   </a>
                 );

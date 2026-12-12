@@ -463,7 +463,7 @@ export default function MuseumMap({ pins, sites, t, ui }: { pins: MapPin[]; site
     if (!th) return s.kind === 'site' ? null : <span className="mu-card-photo c-type" style={{ aspectRatio: '3 / 2' }}><span className="c-type-name">{s.title}</span></span>;
     const ratio = th.w && th.h ? `${th.w} / ${th.h}` : '3 / 2';
     // eslint-disable-next-line @next/next/no-img-element
-    const img = <img src={thumbSrc(th, 640)} alt="" width={th.w} height={th.h} />;
+    const img = <img src={thumbSrc(th, 640)} alt={nameOf(s)} width={th.w} height={th.h} />;
     return s.items.length
       ? <button ref={photoRef} type="button" className="mu-card-photo" aria-label={fmt(t.photosOf, { name: nameOf(s) })} style={{ aspectRatio: ratio }}
           onClick={() => openGallery({ items: s.items, index: 0, title: nameOf(s), ui, thumbFor: k => (k === 0 ? photoRef.current : null) })}>{img}</button>

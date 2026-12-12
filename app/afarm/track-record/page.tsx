@@ -168,7 +168,7 @@ export default async function TrackRecordPage() {
                 <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
                   {p.logo && (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={`${p.logo}?h=64&auto=format`} alt="" style={{ height: "32px", width: "auto", display: "block" }} />
+                    <img src={`${p.logo}?h=64&auto=format`} alt={p.name} style={{ height: "32px", width: "auto", display: "block" }} />
                   )}
                   {p.url ? (
                     <a href={p.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: "16px", fontWeight: 300, color: "#111111" }}>

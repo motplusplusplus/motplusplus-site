@@ -1114,6 +1114,13 @@ PhotoSwipe viewer). Code map:
 - No trackers: YouTube loads from youtube-nocookie.com and Vimeo with dnt=1, Bandcamp and
   all players only after a tap (`components/ui/ClickToPlay.tsx`). No analytics/pixel/embed scripts.
 - Logos are never covers; posters are never the event-page hero (they stay in the gallery).
+- Titles and labels the code builds use " · " as the separator, never " — " (em dashes left in titles
+  come from the Sanity text). A page with no image of its own sets `...pageTitle("…")` (lib/og.ts) so
+  its og/twitter titles are its own, not the homepage's. +1 trash work titles that collide get year,
+  medium or size added (`titleDistinction` in lib/trashWork.ts).
+- Every content image has alt text: its own (Sanity `alt`) or derived: the event title, the person's
+  name, "<title>, <artist>" for works and placements, "<event or person>: <caption>" in galleries.
+  Only aria-hidden copies keep `alt=""` (blurred placeholders, preload strips, static map stand-ins).
 - Images are never drawn larger than their real pixels (tiles: shown at native size on
   the card tone; viewer: max zoom = 1:1). Legacy R2 sizes are probed at build and cached
   in `.cache/probe-sizes.json`.

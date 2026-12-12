@@ -7,17 +7,17 @@ import { CONTACTS } from "@/lib/contacts";
 
 export const metadata: Metadata = {
   title: "links",
-  description: "MoT+++ links — +a.Farm, +1 trash, events, +1 museum by any other name, MoTcyclopedia, MoTsound, and contact.",
+  description: "MoT+++ links: +a.Farm, +1 trash, events, +1 museum by any other name, MoTcyclopedia, MoTsound, and contact.",
   openGraph: {
     title: "links | MoT+++",
-    description: "MoT+++ links — +a.Farm, +1 trash, events, +1 museum by any other name, MoTcyclopedia, MoTsound, and contact.",
+    description: "MoT+++ links: +a.Farm, +1 trash, events, +1 museum by any other name, MoTcyclopedia, MoTsound, and contact.",
     url: "https://motplusplusplus.com/links",
     images: [ogImage(undefined, "MoT+++")],
   },
   twitter: {
     card: "summary_large_image",
     title: "links | MoT+++",
-    description: "MoT+++ links — +a.Farm, +1 trash, events, +1 museum by any other name, MoTcyclopedia, MoTsound, and contact.",
+    description: "MoT+++ links: +a.Farm, +1 trash, events, +1 museum by any other name, MoTcyclopedia, MoTsound, and contact.",
     images: [ogImage(undefined, "MoT+++").url],
   },
   alternates: { canonical: "https://motplusplusplus.com/links" },

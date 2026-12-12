@@ -154,7 +154,7 @@ export default function CollectiveMembers({ members }: { members: CollectiveMemb
                   <img
                     key={i}
                     src={src}
-                    alt={`${member.name} — work ${i + 1}`}
+                    alt={`${member.name} · work ${i + 1}`}
                     style={{
                       width: "100%",
                       aspectRatio: "4/3",

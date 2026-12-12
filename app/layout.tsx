@@ -52,7 +52,7 @@ const IMG_FADE_SCRIPT =
 export const metadata: Metadata = {
   metadataBase: new URL("https://motplusplusplus.com"),
   title: {
-    default: "MoT+++ | Contemporary Art & Artist Residency — Ho Chi Minh City",
+    default: "MoT+++ | Contemporary Art & Artist Residency · Ho Chi Minh City",
     template: "%s | MoT+++",
   },
   description:
@@ -84,14 +84,14 @@ export const metadata: Metadata = {
     locale: "en_US",
     url: "https://motplusplusplus.com",
     siteName: "MoT+++",
-    title: "MoT+++ | Contemporary Art & Artist Residency — Ho Chi Minh City",
+    title: "MoT+++ | Contemporary Art & Artist Residency · Ho Chi Minh City",
     description:
       "Independent contemporary art organization and international artist residency in Ho Chi Minh City, Vietnam. +a.Farm pairs international residents with local artists in Saigon studios.",
     images: [{ url: OG_IMAGE, width: 1200, height: 630, alt: "MoT+++" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "MoT+++ | Contemporary Art & Artist Residency — Ho Chi Minh City",
+    title: "MoT+++ | Contemporary Art & Artist Residency · Ho Chi Minh City",
     description:
       "Independent contemporary art and international artist residency in Ho Chi Minh City, Vietnam.",
     images: [OG_IMAGE],

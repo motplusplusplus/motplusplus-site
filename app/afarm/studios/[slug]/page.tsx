@@ -13,10 +13,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const name = studio.profile?.studioName || studio.name;
   const artist = studio.artistName !== studio.name ? studio.artistName : null;
   const desc = artist
-    ? `${name} by ${artist} — artist residency studio in ${studio.neighborhood}, Ho Chi Minh City. Available through +a.Farm, MoT+++'s international artist residency in Vietnam.`
-    : `${name} — artist residency studio in ${studio.neighborhood}, Ho Chi Minh City. Available through +a.Farm, MoT+++'s international artist residency in Vietnam.`;
+    ? `${name} by ${artist} · artist residency studio in ${studio.neighborhood}, Ho Chi Minh City. Available through +a.Farm, MoT+++'s international artist residency in Vietnam.`
+    : `${name} · artist residency studio in ${studio.neighborhood}, Ho Chi Minh City. Available through +a.Farm, MoT+++'s international artist residency in Vietnam.`;
   return {
-    title: `${name} — Artist Studio Vietnam`,
+    title: `${name} · Artist Studio Vietnam`,
     description: desc,
     openGraph: {
       title: `${name} | +a.Farm Artist Residency Vietnam`,

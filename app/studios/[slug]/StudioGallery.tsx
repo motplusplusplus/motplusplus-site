@@ -54,11 +54,11 @@ export default function StudioGallery({ images, studioName }: Props) {
               cursor: 'zoom-in',
               position: 'relative',
             }}
-            aria-label={`${studioName} — image ${i + 1}`}
+            aria-label={`${studioName} · image ${i + 1}`}
           >
             <img
               src={img}
-              alt={`${studioName} — ${i + 1}`}
+              alt={`${studioName} · ${i + 1}`}
               style={{
                 width: '100%',
                 height: '100%',
@@ -142,7 +142,7 @@ export default function StudioGallery({ images, studioName }: Props) {
           {/* image */}
           <img
             src={images[open]}
-            alt={`${studioName} — ${open + 1}`}
+            alt={`${studioName} · ${open + 1}`}
             onClick={e => e.stopPropagation()}
             style={{
               maxWidth: 'calc(100vw - 120px)',

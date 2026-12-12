@@ -1,6 +1,8 @@
+import { pageTitle } from "@/lib/og";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
+  ...pageTitle("about", "about MoT+++, an independent contemporary art organization and artist residency in Ho Chi Minh City."),
   alternates: { canonical: "https://motplusplusplus.com/about" },
 };
 

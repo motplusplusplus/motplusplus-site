@@ -55,7 +55,8 @@ export async function placementMetadata(slug: string, locale: Locale): Promise<M
   const og = cover && !isPlaceholder(cover)
     ? { url: `${cover.url}?w=1200&h=630&fit=crop&fm=jpg&q=80`, width: 1200, height: 630, alt: p.title }
     : { url: 'https://motplusplusplus.com/og-default.jpg', width: 1200, height: 630, alt: 'MoT+++' };
-  const title = `${p.title}${p.titleTr ? ` · ${p.titleTr}` : ''}, ${p.artistLine} · +1 museum`;
+  // the Vietnamese page says so: its title would otherwise equal the English one when the work has no translated title
+  const title = `${p.title}${p.titleTr ? ` · ${p.titleTr}` : ''}, ${p.artistLine} · +1 museum${locale === 'vi' ? ' · tiếng việt' : ''}`;
   const alternates = alternatesFor(`/museum/${slug}/`, locale);
   return {
     title,
@@ -71,7 +72,7 @@ function Card({ p, t, locale }: { p: Placement; t: MuseumStrings; locale: Locale
   const no = fmt(t.archive.no, { n: p.no });
   return (
     <a className="c-card" href={localePath(`/museum/${p.slug}/`, locale)}>
-      {c ? <CImg img={c} sizes="(min-width: 760px) 22vw, 46vw" alt="" contain={isPlaceholder(c)} /> : <TypeCard name={p.title} facts={no} />}
+      {c ? <CImg img={c} sizes="(min-width: 760px) 22vw, 46vw" alt={c.alt || `${p.title}, ${p.artistLine}`} contain={isPlaceholder(c)} /> : <TypeCard name={p.title} facts={no} />}
       <span className="c-card-title" style={{ fontSize: 14 }}>{p.title}{p.titleTr && <span className="mu-tr" lang="vi"> · {p.titleTr}</span>}</span>
       <span className="c-card-meta c-mono c-quiet">{[no, p.artistLine, p.dates].filter(Boolean).join(' · ')}</span>
     </a>
@@ -192,7 +193,7 @@ export default async function PlacementView({ slug, locale }: { slug: string; lo
             <div className="c-sec-h"><h2 id="me-h">{events.length === 1 ? T.event : T.events}</h2></div>
             <div className="mu-row">{events.map(e => (
               <a key={e.slug} className="c-card" href={`/events/${e.slug}/`}>
-                {e.cover ? <CImg img={e.cover} sizes="(min-width: 760px) 22vw, 46vw" alt="" /> : <TypeCard name={e.title} facts={String(e.year || '')} />}
+                {e.cover ? <CImg img={e.cover} sizes="(min-width: 760px) 22vw, 46vw" alt={e.cover.alt || e.title} /> : <TypeCard name={e.title} facts={String(e.year || '')} />}
                 <span className="c-card-title" style={{ fontSize: 14 }}>{e.title}</span>
                 <span className="c-card-meta c-mono c-quiet">{e.displayDate || e.start}</span>
               </a>

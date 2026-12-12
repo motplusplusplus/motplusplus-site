@@ -263,3 +263,23 @@ export const HINT_KEY = 'mot:viewer:hint';
 export function prefersReducedMotion(): boolean {
   try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; }
 }
+
+/** What tells a work apart from others with the same title and artist ("Untitled,
+ *  Sandrine Llouquet" ×3): the first of year, medium, dimensions whose values all
+ *  differ within that group, or '' when the title is already unique. For page titles. */
+export function titleDistinction(work: Work, all: Work[]): string {
+  const key = (w: Work) => `${w.title.trim().toLowerCase()}|${w.artist.trim().toLowerCase()}`;
+  const group = [work, ...all.filter(w => w._id !== work._id && key(w) === key(work))];
+  if (group.length < 2) return '';
+  const fields: ((w: Work) => string)[] = [
+    w => (w.year ? String(w.year) : ''),
+    w => w.medium.trim(),
+    w => w.dimensions.replace(/\s+/g, ' ').trim(),
+    w => [w.year, w.medium.trim(), w.dimensions.replace(/\s+/g, ' ').trim()].filter(Boolean).join(', '),
+  ];
+  for (const f of fields) {
+    const vals = group.map(f);
+    if (vals.every(Boolean) && new Set(vals.map(v => v.toLowerCase())).size === vals.length) return vals[0];
+  }
+  return '';
+}

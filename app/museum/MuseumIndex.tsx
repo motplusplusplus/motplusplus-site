@@ -125,7 +125,7 @@ function PanelRows({ placements, sites, t }: { placements: Placement[]; sites: S
                 <span className="mu-pkey" aria-hidden="true">{p.no}</span>
                 <span className="mu-pthumb" aria-hidden="true">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {cover && <img src={sanityThumb(cover.url, 96)} alt="" width={44} height={44} loading={i < 2 ? 'eager' : 'lazy'} decoding="async" />}
+                  {cover && <img src={sanityThumb(cover.url, 96)} alt={cover.alt || `${p.title}, ${p.artistLine}`} width={44} height={44} loading={i < 2 ? 'eager' : 'lazy'} decoding="async" />}
                 </span>
                 <span className="mu-ptext">
                   <span className="mu-pname">{p.title}<TitleTr p={p} /></span>

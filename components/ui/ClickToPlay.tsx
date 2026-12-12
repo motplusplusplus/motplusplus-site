@@ -39,7 +39,7 @@ export default function ClickToPlay({ url, title, bandcampAlbumId, aspect = '16 
       style={{ position: 'relative', display: 'block', width: '100%', padding: 0, border: 0, cursor: 'pointer', background: 'var(--c-card, #ece7df)', ...box }}>
       {y
         // eslint-disable-next-line @next/next/no-img-element
-        ? <img src={`https://i.ytimg.com/vi/${y}/hqdefault.jpg`} alt="" loading="lazy" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+        ? <img src={`https://i.ytimg.com/vi/${y}/hqdefault.jpg`} alt={`${title}, video still`} loading="lazy" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
         : <span className="c-mono c-quiet" style={{ position: 'absolute', left: 14, bottom: 12 }}>{bandcampAlbumId ? 'listen: the recording on bandcamp' : 'play the video'}</span>}
       <span className="c-play" aria-hidden="true" style={{ left: '50%', top: '50%', bottom: 'auto', transform: 'translate(-50%, -50%)', width: 52, height: 52 }}>{THIN.play}</span>
     </button>

@@ -515,7 +515,7 @@ export default function PricelistShell({ items: initialItems }: { items: Priceli
             {/* A thumbnail where one exists: titles and prices alone are no use
                 standing next to a buyer (owner, 2026-09-28). */}
             {item.thumb ? (
-              <img src={item.thumb} alt="" loading="lazy" width={72} height={72}
+              <img src={item.thumb} alt={[item.title, item.artist].filter(Boolean).join(", ")} loading="lazy" width={72} height={72}
                    style={{ width: '72px', height: '72px', objectFit: 'cover', flexShrink: 0, backgroundColor: '#f4f4f4' }} />
             ) : (
               <div style={{

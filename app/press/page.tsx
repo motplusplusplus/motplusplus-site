@@ -1,9 +1,11 @@
+import { pageTitle } from "@/lib/og";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getPressItems } from "@/lib/sanity";
 import { CONTACTS } from "@/lib/contacts";
 
 export const metadata: Metadata = {
+  ...pageTitle("press", "press coverage of MoT+++, a.Farm and their artists."),
   alternates: { canonical: "https://motplusplusplus.com/press" },
 };
 

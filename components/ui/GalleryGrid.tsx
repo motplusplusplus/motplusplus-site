@@ -32,6 +32,10 @@ export default function GalleryGrid({ items, title, className = 'c-gallery', off
       {items.map((it, i) => {
         const still = it.video && !it.url ? youtubeStill(it.video) : null;
         const img = it.url ? it : still ? { url: still, w: 480, h: 360 } : null;
+        // alt: the image's own, else what is known: '<event or person>: <caption>' or '<event or person>, photo 3'
+        const subject = title.replace(/: (photos|media)$/, '');
+        const word = (ui?.photo ?? 'photo: {name}').split(':')[0];
+        const alt = it.alt || (it.caption ? `${subject}: ${it.caption}` : `${subject}, ${it.video ? 'video' : word} ${i + 1 + offset}`);
         const cap = captions ? [it.caption, it.credit ? (ui?.photo ?? 'photo: {name}').replace('{name}', it.credit) : null].filter(Boolean).join(' · ') : '';
         const btn = (
           <button
@@ -43,7 +47,7 @@ export default function GalleryGrid({ items, title, className = 'c-gallery', off
               : `${it.video ? 'play' : 'view'} ${it.caption || title}, ${i + 1 + offset} of ${full.length}`}
             onClick={() => openGallery({ items: toGalleryItems(full), index: i + offset, title, ui, thumbFor: k => refs.current[k - offset] ?? null })}
           >
-            {img ? <CImg img={img} sizes="(min-width: 1100px) 22vw, (min-width: 720px) 30vw, 46vw" minFill={120} alt="" /> : <span className="c-type" style={{ aspectRatio: '1' }}><span className="c-type-name">video</span></span>}
+            {img ? <CImg img={img} sizes="(min-width: 1100px) 22vw, (min-width: 720px) 30vw, 46vw" minFill={120} alt={alt} /> : <span className="c-type" style={{ aspectRatio: '1' }}><span className="c-type-name">video</span></span>}
             {it.video && <span className="c-play" aria-hidden="true">{THIN.play}</span>}
           </button>
         );

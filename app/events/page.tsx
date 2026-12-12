@@ -28,7 +28,7 @@ function Item({ e, priority }: { e: EventEntry; priority?: boolean }) {
     <li className="c-ev" data-slug={e.slug} data-cover={e.cover ? imgSrc(e.cover, 440) : ''}>
       <a href={`/events/${e.slug}/`}>
         <span className="c-ev-media">
-          {e.cover ? <CImg img={e.cover} sizes="(min-width: 960px) 30vw, (min-width: 560px) 46vw, 92vw" alt="" priority={priority} />
+          {e.cover ? <CImg img={e.cover} sizes="(min-width: 960px) 30vw, (min-width: 560px) 46vw, 92vw" alt={e.cover.alt || e.title} priority={priority} />
             : <TypeCard name={e.title} facts={[e.year, e.category].filter(Boolean).join(' · ')} />}
         </span>
         <span className="c-ev-date">{e.start}</span>
@@ -77,7 +77,7 @@ export default async function EventsPage() {
               {upcoming.map((e, i) => (
                 <div key={e.slug} className="c-now-card" data-end={e.end ?? e.start} hidden={(e.end ?? e.start) < built} suppressHydrationWarning>
                   <a className="c-card" href={`/events/${e.slug}/`}>
-                    {e.cover ? <CImg img={e.cover} sizes="(min-width: 900px) 46vw, 92vw" alt="" priority={i < 2} /> : <TypeCard name={e.title} facts={e.category} big />}
+                    {e.cover ? <CImg img={e.cover} sizes="(min-width: 900px) 46vw, 92vw" alt={e.cover.alt || e.title} priority={i < 2} /> : <TypeCard name={e.title} facts={e.category} big />}
                     <span className="c-card-title">{e.title}</span>
                     <span className="c-card-meta c-mono c-quiet">{[e.displayDate || e.start, e.venue].filter(Boolean).join(' · ')}</span>
                   </a>

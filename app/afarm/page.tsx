@@ -4,7 +4,7 @@ import StudioCarousel from "@/components/StudioCarousel";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Artist Residency Vietnam — +a.Farm",
+  title: "Artist Residency Vietnam · +a.Farm",
   description:
     "Live and work alongside a local artist in Ho Chi Minh City. +a.Farm is an international artist residency in Saigon pairing residents with hosting artists across studios in Vietnam. From $3,000/month.",
   keywords: [
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     "artist studio saigon",
   ],
   openGraph: {
-    title: "Artist Residency in Vietnam — +a.Farm by MoT+++",
+    title: "Artist Residency in Vietnam · +a.Farm by MoT+++",
     description:
       "Live and work alongside a local artist in Ho Chi Minh City. International residency pairing residents with hosting artists across Saigon studios. From $3,000/month.",
     url: "https://motplusplusplus.com/afarm",
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Artist Residency in Vietnam — +a.Farm by MoT+++",
+    title: "Artist Residency in Vietnam · +a.Farm by MoT+++",
     description:
       "Live and work alongside a local artist in Ho Chi Minh City. International residency pairing residents with hosting artists across Saigon studios. From $3,000/month.",
     images: ["https://pub-136b7c559e56403eb674c24e717611c6.r2.dev/motplus/studios/hoang-nam-viet/ass05503.jpg"],

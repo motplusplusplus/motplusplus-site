@@ -5,10 +5,10 @@ import { getArtist } from "@/lib/artists";
 
 export const metadata: Metadata = {
   title: "Studios",
-  description: "Artist studios associated with MoT+++, Ho Chi Minh City — spaces for making, hosting, and exchange.",
+  description: "Artist studios associated with MoT+++, Ho Chi Minh City: spaces for making, hosting, and exchange.",
   openGraph: {
     title: "Studios | MoT+++",
-    description: "Artist studios associated with MoT+++, Ho Chi Minh City — spaces for making, hosting, and exchange.",
+    description: "Artist studios associated with MoT+++, Ho Chi Minh City: spaces for making, hosting, and exchange.",
   },
   alternates: { canonical: "https://motplusplusplus.com/studios" },
 };

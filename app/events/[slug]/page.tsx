@@ -69,7 +69,7 @@ function names(list: Credit[], suffix?: (c: Credit) => string) {
 function MiniCard({ e }: { e: EventEntry }) {
   return (
     <a className="c-card" href={`/events/${e.slug}/`}>
-      {e.cover ? <CImg img={e.cover} sizes="(min-width: 760px) 18vw, 42vw" alt="" /> : <TypeCard name={e.title} facts={String(e.year || '')} />}
+      {e.cover ? <CImg img={e.cover} sizes="(min-width: 760px) 18vw, 42vw" alt={e.cover.alt || e.title} /> : <TypeCard name={e.title} facts={String(e.year || '')} />}
       <span className="c-card-title" style={{ fontSize: 13 }}>{e.title}</span>
       <span className="c-card-meta c-mono c-quiet">{e.year || ''}</span>
     </a>

@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!studio) return {};
   const description = studio.description
     ? studio.description.slice(0, 160).trim()
-    : `${studio.name} — artist studio associated with MoT+++, Ho Chi Minh City.`;
+    : `${studio.name} · artist studio associated with MoT+++, Ho Chi Minh City.`;
   return {
     title: studio.name,
     description,
@@ -289,7 +289,7 @@ export default async function StudioPage({ params }: { params: Promise<{ slug: s
                 width="100%"
                 height="280"
                 style={{ border: "1px solid #e5e5e5", display: "block" }}
-                title={`Map — ${studio.name}`}
+                title={`Map · ${studio.name}`}
               />
               <p style={{ fontSize: "10px", color: "#767676", marginTop: "8px" }}>
                 approximate area shown for privacy

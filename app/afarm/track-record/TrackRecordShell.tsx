@@ -181,7 +181,7 @@ function Card({ e }: { e: TrackRecordEntry }) {
       <div className="tr-card-img">
         {e.image ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={e.image} alt="" loading="lazy" decoding="async" />
+          <img src={e.image} alt={e.name} loading="lazy" decoding="async" />
         ) : (
           <span aria-hidden="true">{e.name.slice(0, 1)}</span>
         )}

@@ -1,8 +1,10 @@
+import { pageTitle } from "@/lib/og";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getAllStudios, hotel } from "@/lib/studios";
 
 export const metadata: Metadata = {
+  ...pageTitle("a.Farm studios", "the artist studios of the a.Farm residency in Ho Chi Minh City."),
   alternates: { canonical: "https://motplusplusplus.com/afarm/studios" },
 };
 

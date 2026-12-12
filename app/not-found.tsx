@@ -1,4 +1,8 @@
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/og";
 import Link from "next/link";
+
+export const metadata: Metadata = { ...pageTitle("page not found"), robots: { index: false } };
 
 export default function NotFound() {
   return (

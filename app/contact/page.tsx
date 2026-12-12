@@ -1,7 +1,9 @@
+import { pageTitle } from "@/lib/og";
 import type { Metadata } from "next";
 import { CONTACTS } from "@/lib/contacts";
 
 export const metadata: Metadata = {
+  ...pageTitle("contact", "contact MoT+++, a.Farm, +1 trash and +1 museum by any other name."),
   alternates: { canonical: "https://motplusplusplus.com/contact" },
 };
 
