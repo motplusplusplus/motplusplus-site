@@ -486,7 +486,7 @@ export async function getEventBySlug(slug: string): Promise<SanityEvent | null> 
   return raw ? toSanityEvent(raw) : null;
 }
 
-// ─── A.Farm host profiles ─────────────────────────────────────────────────────
+// ─── a.Farm host profiles ─────────────────────────────────────────────────────
 
 const AFARM_HOST_FIELDS = `
   _id,

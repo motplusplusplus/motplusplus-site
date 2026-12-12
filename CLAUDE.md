@@ -243,7 +243,7 @@ chunks missing).
   to supply legacy image URLs during the slug merge. Do NOT edit manually. See
   `events-data.ARCHIVE.md`.
 - `artists-data.json` — artist profiles + flags (resident/studioHost/curator)
-- `studios-data.json` — A.Farm studio supplement (hostSlug, locationKeywords,
+- `studios-data.json` — a.Farm studio supplement (hostSlug, locationKeywords,
   portraitPairs, video URLs)
 - `lib/events.ts` — `BIO_SLUGS`, `HIDDEN_SLUGS` (authoritative lists),
   category list + date/listing helpers (name-matching removed 2026-06-12)
@@ -334,7 +334,7 @@ chunks missing).
 - Lowercase convention throughout all UI text (intentional MoT+++ voice)
 - MoT+++ exact capitalization always
 
-## A.Farm studios (afarm page slugs → studios-data.json slugs must match)
+## a.Farm studios (afarm page slugs → studios-data.json slugs must match)
 - andrew-newell-walther, le-phi-long, quoc-anh-le, hoang-nam-viet,
   karlie-ho, thom-nguyen
 

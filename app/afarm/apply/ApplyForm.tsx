@@ -78,7 +78,7 @@ function ApplyForm({ studios }: { studios: StudioEntry[] }) {
       durationOptions.find((o) => o.value === duration)?.label || duration;
 
     // pre-built mailto used only if the capture endpoint is unreachable
-    const subject = `a.farm residency application: ${name}`;
+    const subject = `a.Farm residency application: ${name}`;
     const body = [
       `studio preference: ${studioLabel}`,
       `start month: ${monthLabel}`,

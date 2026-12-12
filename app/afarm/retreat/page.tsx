@@ -20,7 +20,7 @@ const IMAGES = {
 export const metadata: Metadata = {
   title: "a.Farm Saigon Artist Intensive Retreat",
   description:
-    "A one-week critical intensive for contemporary artists in Ho Chi Minh City. Aug. 22–28, 2026 — individual consultations, group critiques, and exchange with the MoT+++ and a.farm communities. USD 3,000 per artist.",
+    "A one-week critical intensive for contemporary artists in Ho Chi Minh City. Aug. 22–28, 2026 — individual consultations, group critiques, and exchange with the MoT+++ and a.Farm communities. USD 3,000 per artist.",
   openGraph: {
     title: "a.Farm Saigon Artist Intensive Retreat — MoT+++",
     description:
@@ -156,9 +156,9 @@ export default function RetreatPage() {
       <Reveal>
         <SectionBanner
         src={IMAGES.hero}
-        alt="presentation at the a.farm + MoT+++ artist retreat"
-        eyebrow="a.farm × MoT+++"
-        title="a.farm saigon artist intensive retreat"
+        alt="presentation at the a.Farm + MoT+++ artist retreat"
+        eyebrow="a.Farm × MoT+++"
+        title="a.Farm saigon artist intensive retreat"
         subtitle="aug. 22–28, 2026"
       />
       </Reveal>
@@ -169,7 +169,7 @@ export default function RetreatPage() {
           deeper critical engagement, and clearer positioning within the contemporary art
           field. designed for artists at various stages of their careers, combining
           intensive one-on-one meetings, group critiques, and informal discussions with
-          artists, curators, and cultural practitioners from the MoT+++ and a.farm
+          artists, curators, and cultural practitioners from the MoT+++ and a.Farm
           communities.
         </p>
         <p style={body}>
@@ -188,7 +188,7 @@ export default function RetreatPage() {
       <Reveal>
         <SectionBanner
         src={IMAGES.davidWillis}
-        alt="a.farm + MoT+++ artist retreat"
+        alt="a.Farm + MoT+++ artist retreat"
         objectPosition="center 38%"
         eyebrow="organized by"
         title="david willis"
@@ -209,9 +209,9 @@ export default function RetreatPage() {
           specialization in southeast asian contemporary art. his writing has been
           published by numerous respected outlets including the brooklyn rail, art asia
           pacific, art &amp; market, art basel stories, and umbigo magazine. david served
-          as the original curator of a.farm when it was founded in 2018, and later
+          as the original curator of a.Farm when it was founded in 2018, and later
           returned as a curator resident in 2024 with the sponsorship of the aura art
-          foundation. he continues to collaborate with MoT+++ &amp; a.farm as a curator on
+          foundation. he continues to collaborate with MoT+++ &amp; a.Farm as a curator on
           various projects and initiatives.
         </p>
         <Link
@@ -253,23 +253,23 @@ export default function RetreatPage() {
       </ContentBlock>
       </Reveal>
 
-      {/* institutional host — a.farm */}
+      {/* institutional host — a.Farm */}
       <Reveal>
         <SectionBanner
         src={IMAGES.afarm}
-        alt="a.farm exhibition space"
+        alt="a.Farm exhibition space"
         eyebrow="institutional host"
-        title="a.farm international art residency"
+        title="a.Farm international art residency"
       />
       </Reveal>
       <Reveal delay={0.12}>
         <ContentBlock>
         <p style={body}>
-          <Link href="/afarm/" style={{ color: "#111111" }}>a.farm</Link> was founded in
+          <Link href="/afarm/" style={{ color: "#111111" }}>a.Farm</Link> was founded in
           2018 as a collaboration between sàn art, MoT+++, and the nguyễn art foundation.
           it is now administered exclusively by MoT+++, one of the top
           avant-garde art organizations in saigon (ho chi minh city) over the past decade.
-          working with a.farm provides participants exclusive access to many of saigon&apos;s
+          working with a.Farm provides participants exclusive access to many of saigon&apos;s
           leading artists, collectors, and art professionals.
         </p>
       </ContentBlock>
@@ -314,7 +314,7 @@ export default function RetreatPage() {
       <Reveal>
         <SectionBanner
         src={IMAGES.coreProgram}
-        alt="a.farm + MoT+++ community dinner"
+        alt="a.Farm + MoT+++ community dinner"
         eyebrow="core program"
         title="critical intensive"
       />
@@ -330,7 +330,7 @@ export default function RetreatPage() {
           all participants, invited artists, and guest contributors. by the end of day 5,
           all eight participants will have received both an individual consultation and a
           dedicated group critique. each evening concludes with a communal dinner shared
-          with members of the MoT+++ and a.farm artist community.
+          with members of the MoT+++ and a.Farm artist community.
         </p>
         <ApplyButton />
       </ContentBlock>
@@ -350,7 +350,7 @@ export default function RetreatPage() {
           participants arrive in ho chi minh city and settle into their accommodation.
           the evening begins with a welcome dinner and introductions, providing an
           opportunity to meet fellow participants, discuss expectations for the week
-          ahead, and become acquainted with the a.farm and MoT+++ communities.
+          ahead, and become acquainted with the a.Farm and MoT+++ communities.
         </p>
 
         <p style={{ ...body, fontWeight: 400, color: "#222222", marginBottom: "8px" }}>
@@ -393,7 +393,7 @@ export default function RetreatPage() {
         </p>
         <p style={body}>
           each evening concludes with a communal dinner shared with members of the
-          MoT+++ and a.farm artist community. these informal gatherings provide
+          MoT+++ and a.Farm artist community. these informal gatherings provide
           opportunities for conversation, exchange, networking, and continued reflection
           outside the critique setting.
         </p>
@@ -422,7 +422,7 @@ export default function RetreatPage() {
         <p style={body}>
           participants leave with a clearer understanding of their practice, a stronger
           sense of direction, and ongoing connections with fellow artists and the wider
-          a.farm and MoT+++ community.
+          a.Farm and MoT+++ community.
         </p>
 
         </Collapsible>
@@ -537,7 +537,7 @@ export default function RetreatPage() {
         <ContentBlock maxWidth="640px">
         <div style={{ borderTop: "1px solid #e5e5e5", paddingTop: "32px" }}>
           <p style={{ fontSize: "13px", lineHeight: 1.8, color: "#767676" }}>
-            the a.farm saigon artist intensive is envisioned as an annual program. future
+            the a.Farm saigon artist intensive is envisioned as an annual program. future
             editions may take different forms, involve different guest contributors, or
             focus on particular themes. each edition will remain committed to serious
             critical dialogue, professional development, and meaningful exchange between

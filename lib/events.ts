@@ -55,11 +55,11 @@ export const BIO_SLUGS = new Set([
   "aliansyah-caniago",
   // performance plus 2018 resident & guest artists
   "lai-dieu-ha","karma-huong","nguyen-thuy-tien",
-  // a.farm season 0 artists
+  // a.Farm season 0 artists
   "maxime-brygo","phuong-gio","le-quoc-thanh",
   // MoT+++ early exhibitions & visiting artists
   "dao-tung","le-hien-minh","bang-nhat-linh",
-  // a.farm residents
+  // a.Farm residents
   "perrine-lievens","celina-huynh",
   // a.Farm hosting artists
   "andrew-newell-walther","karlie-ho","le-phi-long","quoc-anh-le","hoang-nam-viet","nguyen-thuy-hang",
